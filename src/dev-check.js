@@ -1,5 +1,5 @@
 /* ใช้เฉพาะตอนพัฒนา: ประกอบทุกรุ่นจริงแล้วรายงานรุ่นที่พังหรือมีพิกัดผิด */
-import * as D from './data/index.js'; import { sanitize, DEFAULTS } from './state.js'; import { PC } from './parts/pc.js'; import { probe } from './core/builder.js';
+import * as D from './data/index.js'; import { sanitize, DEFAULTS } from './state.js'; import { PC } from './parts/pc.js'; import { probe } from './core/builder.js'; import { Setup } from './parts/setup.js';
 /* รูที่ถูกปิดทับ: จุดกลางรูต้องไม่อยู่ในสามเหลี่ยมใดของแผ่น */
 function covered(shape, g) {
   const P = g.attributes.position; let n = 0;
@@ -17,4 +17,14 @@ export function checkAll(kind) {
   if (kind === 'rest') { for (const x of D.RAMS) run(x.id, (s) => { s.ram.id = x.id; if (x.ddr === 'DDR4') { s.cpu.id = 'ryzen-7-5800x3d'; s.board.id = 'asrock-x570-taichi'; } }); for (const x of D.COOLERS) for (const spot of ['top', 'side']) for (const m of ['horizontal', 'vertical']) run(`${x.id}/${spot}/${m}`, (s) => { s.cooler.id = x.id; s.cooler.spot = spot; s.gpu.mount = m; }); for (const x of D.COOLERS.filter((c) => c.type === 'loop')) run(`${x.id}/tower`, (s) => { s.case.id = 'corsair-5000d-airflow'; s.cooler.id = x.id; s.cooler.spot = 'front'; }); for (const x of D.FANS) for (const c of ['black', 'white']) run(`${x.id}/${c}`, (s) => { s.fans.id = x.id; s.fans.color = c; }); for (const x of D.PSUS) run(x.id, (s) => { s.psu.id = x.id; }); for (const x of D.SSDS) run(x.id, (s) => { s.ssd.id = x.id; }); for (const x of D.CPUS) run(x.id, (s) => { s.cpu.id = x.id; }); for (const t of ['stock', 'sleeved', 'strimer']) run(t, (s) => { s.cables.type = t; }); }
   probe.fn = null;
   return { kind, n, ms: Math.round(performance.now() - t0), maxTris: Math.round(maxTris), bad: bad.slice(0, 40), badCount: bad.length };
+}
+
+/* ประกอบจอ เมาส์ แผ่นรอง โต๊ะ ครบทุกรุ่นและทุกตำแหน่งวาง แล้วหาของที่ล้นโต๊ะหรือชนกัน */
+export function checkDesk() {
+  const st = new Setup(), bad = [], t0 = performance.now(); let n = 0, maxTris = 0, draws = 0;
+  const run = (name, f) => { const s = JSON.parse(JSON.stringify(DEFAULTS)); f(s.setup, s); const q = sanitize(s); try { const L = st.update(q, { info: [['ก', 'ข']] }); n++; let tris = 0, d = 0; st.root.traverse((o) => { const g = o.geometry; if (!g) return; d++; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; g.computeBoundingSphere(); if (!Number.isFinite(g.boundingSphere.radius)) bad.push(`${name}: NaN ${o.parent?.name}`); }); maxTris = Math.max(maxTris, tris); draws = Math.max(draws, d);
+    const [x0, , x1] = L.rect, half = L.fw / 2 * Math.cos(L.mons[0].ry); for (const m of L.mons) if (m.p[0] - half < x0 - 30 || m.p[0] + half > x1 + 30) bad.push(`${name}: จอล้นโต๊ะ`); if (L.onDesk) { const c = D.byId(D.CASES, q.case.id).dims[0] / 2; for (const m of L.mons) if (Math.abs(m.p[0]) - half < c) bad.push(`${name}: จอชนเครื่อง ${Math.round(c - Math.abs(m.p[0]) + half)}`); } if (Math.abs(L.mouse.p[0] - L.pad.p[0]) > L.pad.w / 2 - 30) bad.push(`${name}: เมาส์หลุดแผ่น`); } catch (e) { bad.push(`${name}: ${e.message}`); } };
+  for (const m of D.MONITORS) for (const c of [1, 2]) for (const spot of ['right', 'left', 'floor']) run(`${m.id}/${c}/${spot}`, (u) => { u.monitor = m.id; u.count = c; u.spot = spot; u.stand = c === 2 ? 'arm' : 'stock'; });
+  for (const x of D.MICE) run(x.id, (u) => { u.mouse = x.id; }); for (const x of D.PADS) for (const z of x.sizes) run(`${x.id}/${z}`, (u) => { u.pad = x.id; u.padSize = z; }); for (const x of D.DESKS) for (const w of x.widths) run(`${x.id}/${w}`, (u) => { u.desk = x.id; u.deskW = w; }); for (const x of D.SCREENS) run(x[0], (u) => { u.screen = x[0]; }); for (const x of D.CASES) run(x.id, (u, s) => { s.case.id = x.id; });
+  return { n, ms: Math.round(performance.now() - t0), maxTris: Math.round(maxTris), draws, badCount: bad.length, bad: bad.slice(0, 20) };
 }
