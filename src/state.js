@@ -1,6 +1,6 @@
-import { CPUS, GPU_CHIPS, BOARDS, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, byId, cardsFor, GPU_CARDS, MONITORS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, SCREENS } from './data/index.js';
+import { CPUS, GPU_CHIPS, BOARDS, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, byId, cardsFor, GPU_CARDS, MONITORS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, SCREENS, KEYBOARDS, KEYCAPS, SWITCHES, PLATES, LAYOUTS, PROFILES, LEGENDS, SOUNDS, layoutKeys } from './data/index.js';
 import { radFits } from './parts/layout.js';
-import { deskNeed } from './parts/setup-layout.js';
+import { deskNeed, kbNeed } from './parts/setup-layout.js';
 
 export const DEFAULTS = {
   case: { id: 'lian-li-o11-dynamic-evo-rgb', color: 'black', hex: '#3a2a6b' },
@@ -13,13 +13,15 @@ export const DEFAULTS = {
   cables: { type: 'sleeved', a: '#1b1c20', b: '#7d828c', pattern: 'mix' },
   rgb: { all: { mode: 'wave', a: '#00d5ff', b: '#ff2bd6', speed: 1, bright: 1, on: true }, zones: {} },
   /* ชุดโต๊ะคอม ค่าว่างหมายถึงใช้สีเดิมของรุ่นนั้น */
-  setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'valley', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '' },
+  setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'valley', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '', bar: false, halo: false, grip: '' },
+  /* คีย์บอร์ด ค่าว่างหมายถึงใช้ของเดิมที่มากับรุ่น */
+  kb: { on: true, id: 'keychron-q1-pro', layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', legend: 'th', shine: '', sw: '', plate: '', body: '', accent: '', wire: '', wireHex: '', rest: 'none', react: 'ripple', sound: 'auto', vol: 0.7, paint: {} },
   /* สีที่ผู้ใช้แต่งเองรายชิ้น มีเฉพาะชิ้นที่แต่ง */
   tint: {},
   scene: { id: 'galaxy', color: '#2a3550', expo: 1, bloom: 0.55 },
   view: { quality: 'auto', fps: 120, angle: 0 },
 };
-export const ZONE_IDS = ['fans', 'cooler', 'ram', 'gpu', 'board', 'case', 'cables', 'psu', 'desk', 'room'];
+export const ZONE_IDS = ['fans', 'cooler', 'ram', 'gpu', 'board', 'case', 'cables', 'psu', 'keyboard', 'desk', 'room'];
 export const TINTS = ['board', 'ram', 'gpu', 'cooler', 'fans', 'psu', 'ssd'];
 export const MODE_IDS = ['wave', 'spin', 'cycle', 'candy', 'static', 'breath', 'heart', 'stars', 'flow', 'split', 'meteor', 'scan', 'ripple', 'fire', 'ocean', 'aurora'];
 export const SCENE_IDS = ['galaxy', 'desk', 'bedroom', 'cyber', 'studio', 'white', 'synth', 'aurora', 'color', 'photo'];
@@ -31,7 +33,9 @@ const hex = (v, d) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.to
 const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const hex0 = (v) => (v === '' ? '' : hex(v, ''));
-const ids = (l) => l.map((x) => x.id);
+const ids = (l) => l.map((x) => x.id), first = (l) => l.map((x) => x[0]);
+export const REACTS = [['ripple', 'คลื่นกระจาย'], ['glow', 'สว่างใต้นิ้ว'], ['none', 'ไม่ต้อง']], RESTS = [['none', 'ไม่มี'], ['wood', 'ไม้'], ['soft', 'หนังนุ่ม'], ['resin', 'เรซิน']], WIRES = [['coil', 'สายขด'], ['straight', 'สายตรง'], ['none', 'ไร้สาย']], SHINES = [['none', 'ทึบ'], ['legend', 'ลอดตัวอักษร'], ['pudding', 'ลอดขอบ']];
+const CODES = new Set(layoutKeys('full').map((k) => k.code));
 
 /* ข้อมูลจากลิงก์แชร์และที่เก็บในเครื่องถือว่าเชื่อไม่ได้ ดึงเฉพาะค่าที่รู้จักเท่านั้น */
 export function sanitize(raw) {
@@ -39,13 +43,17 @@ export function sanitize(raw) {
   const zone = (z, d) => { const q = obj(z); return { mode: pick(q.mode, MODE_IDS, d.mode), a: hex(q.a, d.a), b: hex(q.b, d.b), speed: num(q.speed, 0, 3, d.speed), bright: num(q.bright, 0, 1.6, d.bright), on: bool(q.on, d.on) }; };
   const all = zone(g('rgb').all, D.rgb.all), zones = {}; for (const k of ZONE_IDS) if (obj(g('rgb').zones)[k]) zones[k] = zone(g('rgb').zones[k], all);
   const at = {}; for (const k in D.fans.at) at[k] = bool(obj(g('fans').at)[k], true);
-  const u = g('setup'), E = D.setup, tint = {}; for (const k of TINTS) { const q = obj(g('tint'))[k]; if (q && hex(q.a, '')) tint[k] = { a: hex(q.a, ''), b: hex(q.b, hex(q.a, '')) }; }
+  const u = g('setup'), E = D.setup, b = g('kb'), K = D.kb, tint = {}; for (const k of TINTS) { const q = obj(g('tint'))[k]; if (q && hex(q.a, '')) tint[k] = { a: hex(q.a, ''), b: hex(q.b, hex(q.a, '')) }; }
   const s = {
     setup: {
       on: bool(u.on, E.on), spot: pick(u.spot, ['right', 'left', 'floor'], E.spot), monitor: pick(u.monitor, ids(MONITORS), E.monitor), count: pick(u.count, [1, 2], 1), stand: pick(u.stand, ['stock', 'arm'], 'stock'), monColor: hex0(u.monColor), screen: pick(u.screen, SCREENS.map((x) => x[0]), E.screen),
       mouse: pick(u.mouse, ids(MICE), E.mouse), mouseColor: hex0(u.mouseColor), pad: pick(u.pad, ids(PADS), E.pad), padSize: pick(u.padSize, Object.keys(PAD_SIZES), E.padSize), padArt: pick(u.padArt, PAD_ARTS.map((x) => x[0]), ''), padA: hex0(u.padA), padB: hex0(u.padB),
-      desk: pick(u.desk, ids(DESKS), E.desk), deskW: num(u.deskW, 1000, 2600, E.deskW), top: pick(u.top, TOPS.map((x) => x[0]), ''), topHex: hex(u.topHex, E.topHex), legs: hex0(u.legs),
+      desk: pick(u.desk, ids(DESKS), E.desk), deskW: num(u.deskW, 1000, 2600, E.deskW), top: pick(u.top, TOPS.map((x) => x[0]), ''), topHex: hex(u.topHex, E.topHex), legs: hex0(u.legs), bar: bool(u.bar, false), halo: bool(u.halo, false), grip: hex0(u.grip),
     }, tint,
+    kb: {
+      on: bool(b.on, true), id: pick(b.id, ids(KEYBOARDS), K.id), layout: pick(b.layout, Object.keys(LAYOUTS), ''), caps: pick(b.caps, ids(KEYCAPS), ''), profile: pick(b.profile, first(PROFILES), ''), a: hex0(b.a), m: hex0(b.m), c: hex0(b.c), leg: hex0(b.leg), legend: pick(b.legend, first(LEGENDS), 'th'), shine: pick(b.shine, first(SHINES), ''), sw: pick(b.sw, ids(SWITCHES), ''), plate: pick(b.plate, first(PLATES), ''),
+      body: hex0(b.body), accent: hex0(b.accent), wire: pick(b.wire, first(WIRES), ''), wireHex: hex0(b.wireHex), rest: pick(b.rest, first(RESTS), 'none'), react: pick(b.react, first(REACTS), 'ripple'), sound: pick(b.sound, ids(SOUNDS), 'auto'), vol: num(b.vol, 0, 1, K.vol), paint: Object.fromEntries(Object.entries(obj(b.paint)).filter(([k, v]) => CODES.has(k) && hex(v, '')).map(([k, v]) => [k, hex(v, '')])),
+    },
     case: { id: pick(g('case').id, ids(CASES), D.case.id), color: pick(g('case').color, [...ids(CASE_COLORS), 'custom'], 'black'), hex: hex(g('case').hex, D.case.hex) },
     cpu: { id: pick(g('cpu').id, ids(CPUS), D.cpu.id) }, board: { id: pick(g('board').id, ids(BOARDS), D.board.id) },
     ram: { id: pick(g('ram').id, ids(RAMS), D.ram.id), kit: pick(g('ram').kit, ids(RAM_KITS), D.ram.kit), speed: num(g('ram').speed, 2000, 9000, D.ram.speed) },
@@ -91,11 +99,11 @@ function fixDesk(s, changed) {
   const u = s.setup, notes = [], m = byId(MONITORS, u.monitor), k = byId(DESKS, u.desk), c = byId(CASES, s.case.id), pad = byId(PADS, u.pad), say = (t) => { if (changed && u.on) notes.push(t); };
   if (!pad.sizes.includes(u.padSize)) u.padSize = pad.sizes.includes('l') ? 'l' : pad.sizes.at(-1);
   if (!k.widths.includes(u.deskW)) u.deskW = k.widths.reduce((a, b) => (Math.abs(b - u.deskW) < Math.abs(a - u.deskW) ? b : a));
-  const wide = () => k.widths.find((w) => w >= deskNeed(m, u.count, u.spot, c));
-  if (u.deskW >= deskNeed(m, u.count, u.spot, c)) return notes;
+  const need = () => deskNeed(m, u.count, u.spot, c, kbNeed(s)), wide = () => k.widths.find((w) => w >= need());
+  if (u.deskW >= need()) return notes;
   if (!wide() && u.spot !== 'floor') { u.spot = 'floor'; say('โต๊ะนี้วางจอกับเครื่องคู่กันไม่พอ ย้ายเครื่องลงพื้นให้'); }
   if (!wide() && u.count === 2) { u.count = 1; say('โต๊ะนี้วางสองจอไม่พอ ใช้จอเดียวแทน'); }
-  const w = wide() || k.widths.at(-1); if (w > u.deskW) { u.deskW = w; say(`ขยายโต๊ะเป็น ${w / 10} ซม. ให้พอกับจอ`); }
+  const w = wide() || k.widths.at(-1); if (w > u.deskW) { u.deskW = w; say(`ขยายโต๊ะเป็น ${w / 10} ซม. ให้วางได้ครบ`); }
   return notes;
 }
 export function power(s) {
@@ -127,12 +135,13 @@ export const PRESETS = [
   { name: 'ซินธ์เวฟ', sw: ['#2a0f3c', '#ff3dbb', '#35e0ff'], s: { case: { id: 'nzxt-h9-flow-rgb' }, gpu: { chip: 'rtx-4090', card: 'msi-gaming-trio-oc', mount: 'vertical' }, cooler: { id: 'nzxt-kraken-elite-rgb', lcd: 'eq' }, fans: { id: 'nzxt-f120-rgb-duo' }, cables: { type: 'strimer' }, rgb: RGB('flow', '#ff2fb0', '#22d8ff'), scene: { id: 'synth' } } },
   { name: 'ทองหลวง', sw: ['#101012', '#d9b35c', '#fff1c9'], s: { case: { id: 'phanteks-evolv-x2' }, ram: { id: 'g-skill-trident-z5-royal-gold', kit: '4x16' }, board: { id: 'msi-meg-x870e-godlike' }, gpu: { chip: 'rtx-5090', card: 'galax-hof-oc-lab', mount: 'horizontal' }, cooler: { id: 'asus-rog-ryujin-iii-extreme', lcd: 'clock' }, fans: { id: 'phanteks-d30-120-d-rgb' }, cables: { a: '#17181b', b: '#c99a3c' }, rgb: RGB('static', '#ffb52e', '#fff1c9'), scene: { id: 'studio' } } },
 ];
-export function applyPreset(p, keep, desk) { const s = clone(DEFAULTS); if (desk) s.setup = clone(desk); for (const k in p.s) s[k] = k === 'rgb' ? p.s[k] : { ...s[k], ...p.s[k] }; if (keep) s.view = keep; return sanitize(s); }
+export function applyPreset(p, keep, desk, kb) { const s = clone(DEFAULTS); if (desk) s.setup = clone(desk); if (kb) s.kb = clone(kb); for (const k in p.s) s[k] = k === 'rgb' ? p.s[k] : { ...s[k], ...p.s[k] }; if (keep) s.view = keep; return sanitize(s); }
 export function randomBuild(cur) {
   const R = (l) => l[Math.random() * l.length | 0], hx = () => '#' + [0, 0, 0].map(() => (Math.random() * 256 | 0).toString(16).padStart(2, '0')).join('');
   const s = clone(cur), cs = R(CASES), white = Math.random() < 0.35, board = R(BOARDS), chip = R(GPU_CHIPS.filter((c) => c.size > 0)), cooler = R(COOLERS);
   s.case = { ...s.case, id: cs.id, color: R(cs.colors) }; s.board.id = board.id; s.cpu.id = R(CPUS.filter((c) => c.socket === board.socket)).id; s.ram.id = R(RAMS.filter((r) => r.ddr === board.ddr)).id; s.ram.kit = R(['2x16', '2x32', '4x16']);
   s.gpu = { ...s.gpu, chip: chip.id, card: R(cardsFor(chip)).id, mount: Math.random() < 0.3 ? 'vertical' : 'horizontal' }; s.cooler = { ...s.cooler, id: cooler.id, size: 360, color: white ? 'white' : 'black', coolant: hx() }; s.fans = { ...s.fans, id: R(FANS).id, color: white ? 'white' : 'black' }; s.psu.id = R(PSUS).id; s.psu.watt = 1000; s.ssd.id = R(SSDS).id;
   s.cables = { ...s.cables, type: R(['sleeved', 'sleeved', 'strimer']), a: hx(), b: R(['#17181b', '#f0f1f3']) }; s.rgb = RGB(R(MODE_IDS), hx(), hx()); s.scene.id = R(SCENE_IDS.slice(0, 8)); s.tint = {};
+  s.kb = { ...clone(DEFAULTS.kb), on: cur.kb.on, id: R(KEYBOARDS).id, caps: Math.random() < 0.5 ? R(KEYCAPS).id : '', legend: cur.kb.legend, sound: cur.kb.sound, vol: cur.kb.vol, react: cur.kb.react };
   const pad = R(PADS); s.setup = { ...s.setup, monitor: R(MONITORS).id, mouse: R(MICE).id, pad: pad.id, desk: R(DESKS).id, monColor: '', mouseColor: '', padArt: '', padA: '', padB: '', top: '', legs: '', spot: R(['right', 'right', 'left']), screen: R(['valley', 'space', 'race', 'flow']) }; return sanitize(s);
 }
