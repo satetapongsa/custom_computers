@@ -40,11 +40,11 @@ export class Engine {
   resize() {
     if (this.q && this.dpr !== (devicePixelRatio || 1)) this.native();
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; if (!this.composer) return; const k = `${w}x${h}@${this.pr.toFixed(2)}`; if (k !== this.size) { this.size = k; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h); this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); const b = Math.min(0.5 * this.pr, 1100 / w); this.bloom.setSize(w * b, h * b); }
-    this.camera.aspect = w / h; this.w = w; this.h = h; this.applyOffset();
+    this.camera.aspect = w / h; const turned = this.w !== w || this.h !== h; this.w = w; this.h = h; this.applyOffset(); if (this.lock && turned) this.poseTyping(true);
   }
   /* เลื่อนจุดกึ่งกลางภาพให้พ้นแผงควบคุม */
   setOffset(x, y) { this.off = [x, y]; this.applyOffset(); }
-  applyOffset() { const { w, h } = this; if (!w) return; const vis = Math.max(0.4, Math.min((w - Math.abs(this.off[0]) * 2) / Math.max(h - Math.abs(this.off[1]) * 2, 1), 1.5)); this.camera.fov = vis < 1.05 ? Math.min(58, 2 * Math.atan(Math.tan(16 * Math.PI / 180) * 1.05 / vis) * 180 / Math.PI) : 32; if (this.off[1]) this.camera.fov = Math.min(62, this.camera.fov * h / (h - Math.abs(this.off[1]) * 2)); this.camera.setViewOffset(w, h, this.off[0], this.off[1], w, h); this.camera.updateProjectionMatrix(); }
+  applyOffset() { const { w, h } = this; if (!w) return; if (this.lock) { this.camera.fov = 48; this.camera.clearViewOffset(); this.camera.updateProjectionMatrix(); return; } const vis = Math.max(0.4, Math.min((w - Math.abs(this.off[0]) * 2) / Math.max(h - Math.abs(this.off[1]) * 2, 1), 1.5)); this.camera.fov = vis < 1.05 ? Math.min(58, 2 * Math.atan(Math.tan(16 * Math.PI / 180) * 1.05 / vis) * 180 / Math.PI) : 32; if (this.off[1]) this.camera.fov = Math.min(62, this.camera.fov * h / (h - Math.abs(this.off[1]) * 2)); this.camera.setViewOffset(w, h, this.off[0], this.off[1], w, h); this.camera.updateProjectionMatrix(); }
 
   setScene(id, opt) {
     if (this.set) { this.scene.remove(this.set.group); dispose(this.set.group); this.set.extra?.forEach((x) => x.dispose()); this.set.env.rt.dispose(); this.dome && dispose(this.dome); this.dome = null; }
@@ -83,7 +83,22 @@ export class Engine {
   }
   /* หมุนตัวเครื่องแทนการอ้อมกล้อง เพราะด้านหลังโต๊ะเป็นผนังและด้านข้างเป็นจอ */
   turnTo(a) { const c = this.pc.root.rotation.y, T = Math.PI * 2; this.turn = c + ((((a - c) % T) + T * 1.5) % T - Math.PI); }
-  focus(cat) { this.shown = cat; if (['monitor', 'mouse', 'pad', 'desk'].includes(cat)) { if (!this.frameSetup(cat)) this.view('hero'); return; } const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion.clone(); if (this.setup.L) { const a = f.dir.z < -0.5 ? Math.PI : 0; this.turnTo(a); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); } const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
+  focus(cat) { this.shown = cat; if (['monitor', 'mouse', 'pad', 'desk', 'keyboard'].includes(cat)) { if (!this.frameSetup(cat)) this.view('hero'); return; } const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion.clone(); if (this.setup.L) { const a = f.dir.z < -0.5 ? Math.PI : 0; this.turnTo(a); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); } const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
+
+  /* ล็อกมุมก้มลง 30 องศาจากหน้าโต๊ะ เห็นคีย์บอร์ดเต็มและขอบล่างของจอ */
+  lockTyping(on) {
+    this.lock = on; this.controls.enabled = !on; this.spin = on ? false : this.spin; if (on) { this.shown = 'typing'; this.applyOffset(); this.poseTyping(); } else { this.applyOffset(); }
+  }
+  /* แก้สมการหาจุดยืนกล้อง: ขอบบนภาพพอดีส่วนล่างของจอ ขอบล่างพอดีหน้าคีย์บอร์ด โดยมุมก้มคงที่ */
+  poseTyping(snap = false) {
+    const L = this.setup.L, K = L?.kb; if (!K) return; const t = Math.tan(this.camera.fov * Math.PI / 360), asp = this.w / this.h, a = Math.PI / 6, S = Math.sin(a), C = Math.cos(a), at = (y, z) => [y * C - z * S, -y * S - z * C];
+    const m = L.mons.reduce((q, x) => (Math.abs(x.p[0] - K.p[0]) < Math.abs(q.p[0] - K.p[0]) ? x : q)), M = at(m.p[1] - L.sh * 0.21, m.p[2]), F = at(K.p[1] + 6, K.p[2] + K.d / 2 + (K.rest ? 40 : 6)), top = 0.98 * t, low = (asp < 1 ? 0.7 : 0.8) * t;
+    let f = (F[0] + low * F[1] - M[0] + top * M[1]) / (top + low); const near = K.w / 2 / (t * asp), far = [near / 0.95, near / 0.6]; f = F[1] - Math.min(Math.max(F[1] - f, far[0]), Math.max(far[1], far[0])); const v = F[0] + low * (F[1] - f), pos = new THREE.Vector3(K.p[0], v * C - f * S, -v * S - f * C).multiplyScalar(0.01), tgt = pos.clone().add(new THREE.Vector3(0, -S, -C).multiplyScalar((F[1] - f) * 0.01));
+    if (snap) { this.fly = null; this.controls.target.copy(tgt); this.camera.position.copy(pos); } else this.goto(tgt, pos, 1.1);
+  }
+  /* ปุ่มคีย์บอร์ดที่อยู่ใต้เคอร์เซอร์ */
+  pickKey(x, y) { const r = this.setup.rig; if (!r) return null; const h = this.ray(x, y).intersectObject(r.caps, false)[0]; return h ? r.keyAt(h.face) : null; }
+  ray(x, y) { const b = this.el.getBoundingClientRect(), rc = this.rc ||= new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1), this.camera); return rc; }
 
   frame(now) {
     // จำกัดเฟรมตามที่ตั้งไว้ โดยยึดจังหวะจริงของจอ
@@ -94,7 +109,7 @@ export class Engine {
     if (this.spin) { this.pc.root.rotation.y += dt * 0.42; } 
     if (this.fly) { const f = this.fly; f.t = Math.min(1, f.t + dt / f.d); const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.controls.target.lerpVectors(f.a, f.b, k); const sp = new THREE.Spherical(f.s.radius + (f.e.radius - f.s.radius) * k, f.s.phi + (f.e.phi - f.s.phi) * k, f.s.theta + f.dt * k); this.camera.position.setFromSpherical(sp).add(this.controls.target); if (f.t >= 1) this.fly = null; }
     this.controls.dampingFactor = 1 - Math.exp(-dt * 5); this.controls.update(dt); const lo = this.floor + 0.12; if (this.camera.position.y < lo) this.camera.position.y = lo;
-    this.pc.tick(dt, s); this.setup.tick(); tickLeds(dt, this.pc.power, this.pc.inv); tickLcd(this.t); this.set.tick?.(this.t, dt, this.scene);
+    this.pc.tick(dt, s); this.setup.tick(dt); tickLeds(dt, this.pc.power, this.pc.inv); tickLcd(this.t); this.set.tick?.(this.t, dt, this.scene);
     if (this.cover?.image) { const i = this.cover.image, a = this.w / this.h, b = i.width / i.height; this.cover.matrixAutoUpdate = true; if (a > b) { this.cover.repeat.set(1, b / a); this.cover.offset.set(0, (1 - b / a) / 2); } else { this.cover.repeat.set(a / b, 1); this.cover.offset.set((1 - a / b) / 2, 0); } }
     this.renderer.info.reset(); this.composer.render(dt); for (const f of this.onTick) f(this.t, dt);
     // ปรับความละเอียดอัตโนมัติเมื่อเฟรมเรตตก
@@ -110,5 +125,5 @@ export class Engine {
     this.slow = 0; if (f > goal * 0.96 && this.pr < this.maxPr && this.t > (this.rest || 0)) { this.rest = this.t + 40; set(Math.min(this.maxPr, this.pr * 1.12)); }
   }
   shot() { this.composer.render(0); return new Promise((r) => this.renderer.domElement.toBlob(r, 'image/png')); }
-  pick(x, y) { const b = this.el.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1), this.camera); const hits = rc.intersectObjects(this.setup.root.visible ? [this.pc.root, this.setup.root] : [this.pc.root], true); for (const h of hits) { let o = h.object; if (h.object.material?.transparent && h.object.material.depthWrite === false) continue; if (!o.visible) continue; while (o && !o.userData.part && o !== this.pc.root && o !== this.setup.root) { if (!o.visible) break; o = o.parent; } if (o?.userData.part) return o.userData.part; } return null; }
+  pick(x, y) { const rc = this.ray(x, y), hits = rc.intersectObjects(this.setup.root.visible ? [this.pc.root, this.setup.root] : [this.pc.root], true); for (const h of hits) { let o = h.object; if (h.object.material?.transparent && h.object.material.depthWrite === false) continue; if (!o.visible) continue; while (o && !o.userData.part && o !== this.pc.root && o !== this.setup.root) { if (!o.visible) break; o = o.parent; } if (o?.userData.part) return o.userData.part; } return null; }
 }
