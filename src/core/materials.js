@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { grainNormal, brushed, perf, textTexture, pcbTexture, woodTexture, finTexture } from './textures.js';
+import { grainNormal, brushed, perf, textTexture, pcbTexture, woodTexture, finTexture, boxShadow, carbonTexture } from './textures.js';
+import { clips } from './led.js';
 
 const cache = new Map();
 const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
@@ -9,6 +10,8 @@ export const isLight = (c) => lum(c) > 0.35;
 export const ink = (c) => (isLight(c) ? '#2a2c31' : '#d9dce2');
 export const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 
+/* ผิวที่หงายรับไฟเพดานเต็มๆ ต้องลดสีอ่อนลงอีก ไม่ให้ขาวจนกลืนรายละเอียด */
+export const calm = (c, k = 0.58) => (isLight(c) ? shade(c, k) : c);
 /* สีขาวจริงสะท้อนแสงราว 80% ไม่ใช่ 100% */
 const real = (c) => { const k = new THREE.Color(c); return isLight(c) ? k.multiplyScalar(0.74) : k; };
 /* เหล็กพ่นสีฝุ่น / พลาสติกด้าน / โลหะ */
@@ -53,3 +56,7 @@ export function label(text, color = '#e6e8ec', o = {}) {
 }
 /* วัสดุหน้าจอจากเท็กซ์เจอร์ */
 export const screenMat = (t, k = 1.15) => memo('scr' + t.uuid + k, () => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(k, k, k) }));
+
+export const carbon = () => memo('carbon', () => std({ map: carbonTexture(), roughness: 0.38, metalness: 0.25 }, { box: 0.02 }));
+/* เงานุ่มที่ถูกตัดตามกรอบโต๊ะ */
+export const clipShadow = (kind, opacity) => { const m = new THREE.MeshBasicMaterial({ map: boxShadow(), transparent: true, depthWrite: false, opacity, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.order = 1; m.onBeforeCompile = (s) => { s.uniforms.uClip = clips[kind]; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vW; void main() {').replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xz;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vW; uniform vec4 uClip; void main() { if(vW.x<uClip.x||vW.x>uClip.z||vW.y<uClip.y||vW.y>uClip.w) discard;'); }; m.customProgramCacheKey = () => 'clipsh'; return m; };

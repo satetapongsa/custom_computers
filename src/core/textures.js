@@ -126,3 +126,10 @@ export const finTexture = () => memo('fin', () => {
   x.beginPath(); for (let i = -1; i < 9; i++) { x.moveTo(i * 8, 32); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 8, 32); } x.stroke();
   return tex(c, { rep: [1, 1] });
 });
+
+/* ลายทอคาร์บอน */
+export const carbonTexture = () => memo('carbon', () => {
+  const N = 256, C = 32, [c, x] = canvas(N, N);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const up = ((i + j) % 4) < 2, g = up ? x.createLinearGradient(i * C, 0, i * C + C, 0) : x.createLinearGradient(0, j * C, 0, j * C + C); g.addColorStop(0, '#15161a'); g.addColorStop(0.5, up ? '#33363d' : '#282a30'); g.addColorStop(1, '#15161a'); x.fillStyle = g; x.fillRect(i * C, j * C, C, C); }
+  return tex(c, { rep: [1, 1] });
+});

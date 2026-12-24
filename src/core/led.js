@@ -9,7 +9,7 @@ export const MODES = [
 ].map(([id, name, colors], i) => ({ id, name, colors, i }));
 export const modeIndex = (id) => Math.max(0, MODES.findIndex((m) => m.id === id));
 
-export const ZONES = [['fans', 'พัดลม'], ['cooler', 'ชุดระบายความร้อน'], ['ram', 'แรม'], ['gpu', 'การ์ดจอ'], ['board', 'เมนบอร์ด'], ['case', 'เคส'], ['cables', 'สายไฟ'], ['psu', 'พาวเวอร์ซัพพลาย'], ['room', 'ห้องและฉาก']].map(([id, name]) => ({ id, name }));
+export const ZONES = [['fans', 'พัดลม'], ['cooler', 'ชุดระบายความร้อน'], ['ram', 'แรม'], ['gpu', 'การ์ดจอ'], ['board', 'เมนบอร์ด'], ['case', 'เคส'], ['cables', 'สายไฟ'], ['psu', 'พาวเวอร์ซัพพลาย'], ['desk', 'จอและโต๊ะ'], ['room', 'ห้องและฉาก']].map(([id, name]) => ({ id, name }));
 
 const GLSL = /* glsl */`
 uniform float uT, uBright, uPower; uniform int uMode; uniform vec3 uA, uB;
@@ -43,6 +43,8 @@ for (const { id } of ZONES) zones[id] = {
   t: 0, speed: 1, cur: 1,
   u: { uT: { value: 0 }, uBright: { value: 1 }, uPower: { value: 1 }, uMode: { value: 0 }, uA: { value: new THREE.Color('#00d5ff') }, uB: { value: new THREE.Color('#ff2bd6') }, uPc: shared.uPc },
 };
+/* กรอบโต๊ะบนระนาบพื้น ใช้ตัดเงาและแสงฟุ้งไม่ให้ล้นขอบโต๊ะ (x0, z0, x1, z1 หน่วยฉาก) */
+export const clips = { pc: { value: new THREE.Vector4(-999, -999, 999, 999) }, desk: { value: new THREE.Vector4(-999, -999, 999, 999) } };
 const cache = new Map();
 
 /* kind: strip แถบกระจายแสง | blade ใบพัดเรืองแสง | haze แสงฟุ้งบนพื้นผิว */
@@ -52,16 +54,19 @@ export function ledMat(zone, kind = 'strip', opt = {}) {
   const gain = opt.gain ?? { strip: 1.55, blade: 0.5, haze: 0.8 }[kind];
   const add = kind === 'haze';
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...zones[zone].u, uGain: { value: gain }, uMap: { value: opt.map || null } },
-    defines: { ...(opt.map ? { MAP: '' } : {}), [kind.toUpperCase()]: '' },
-    vertexShader: `attribute float aLed; varying float vU; varying vec3 vP, vN, vV; varying vec2 vUv; uniform mat4 uPc;
+    uniforms: { ...zones[zone].u, uGain: { value: gain }, uMap: { value: opt.map || null }, ...(opt.clip ? { uClip: clips[opt.clip] } : {}) },
+    defines: { ...(opt.clip ? { CLIP: '' } : {}), ...(opt.map ? { MAP: '' } : {}), [kind.toUpperCase()]: '' },
+    vertexShader: `attribute float aLed; varying float vU; varying vec3 vP, vN, vV; varying vec2 vUv, vW; uniform mat4 uPc;
       void main(){ vec4 w=vec4(position,1.); vec3 nn=normal;
       #ifdef USE_INSTANCING
         w=instanceMatrix*w; nn=mat3(instanceMatrix)*nn;
       #endif
-        w=modelMatrix*w; vP=(uPc*w).xyz; vU=aLed; vUv=uv; vec4 mv=viewMatrix*w; vV=-mv.xyz; vN=normalize(mat3(viewMatrix)*mat3(modelMatrix)*nn); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `precision highp float; varying float vU; varying vec3 vP, vN, vV; varying vec2 vUv; uniform float uGain; uniform sampler2D uMap; ${GLSL}
+        w=modelMatrix*w; vW=w.xz; vP=(uPc*w).xyz; vU=aLed; vUv=uv; vec4 mv=viewMatrix*w; vV=-mv.xyz; vN=normalize(mat3(viewMatrix)*mat3(modelMatrix)*nn); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `precision highp float; varying float vU; varying vec3 vP, vN, vV; varying vec2 vUv, vW; uniform vec4 uClip; uniform float uGain; uniform sampler2D uMap; ${GLSL}
       void main(){
+      #ifdef CLIP
+        if(vW.x<uClip.x||vW.x>uClip.z||vW.y<uClip.y||vW.y>uClip.w) discard;
+      #endif
       #ifdef HAZE
         vec3 q=vP*.1;
       #else
