@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as D from '../src/data/index.js';
 import { DEFAULTS, sanitize, encode, decode, fix, power, PRESETS, applyPreset, randomBuild } from '../src/state.js';
 import { computeLayout, radFits } from '../src/parts/layout.js';
+import { VOICE, render, voiceOf } from '../src/core/keysound.js';
+import { kbSpec } from '../src/parts/kb-layout.js';
 import { computeSetup, deskNeed } from '../src/parts/setup-layout.js';
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
@@ -14,7 +16,7 @@ const compatible = (s) => {
 };
 
 test('รหัสสินค้าไม่ซ้ำ และทุกชิปมีการ์ดให้เลือก', () => {
-  for (const k of ['CPUS', 'GPU_CHIPS', 'GPU_CARDS', 'BOARDS', 'RAMS', 'COOLERS', 'FANS', 'PSUS', 'SSDS', 'CASES', 'MONITORS', 'MICE', 'PADS', 'DESKS']) assert.equal(new Set(D[k].map((x) => x.id)).size, D[k].length, k);
+  for (const k of ['CPUS', 'GPU_CHIPS', 'GPU_CARDS', 'BOARDS', 'RAMS', 'COOLERS', 'FANS', 'PSUS', 'SSDS', 'CASES', 'MONITORS', 'MICE', 'PADS', 'DESKS', 'KEYBOARDS', 'KEYCAPS', 'SWITCHES', 'SOUNDS']) assert.equal(new Set(D[k].map((x) => x.id)).size, D[k].length, k);
   for (const c of D.GPU_CHIPS) assert.ok(D.cardsFor(c).length, c.id);
 });
 test('ค่าเริ่มต้นเปิดที่ 120 เฟรมและไม่ถูกแก้', () => { const s = sanitize(copy(DEFAULTS)); assert.deepEqual(s, DEFAULTS); assert.equal(s.view.fps, 120); });
@@ -55,4 +57,21 @@ test('ค่าชุดโต๊ะและสีแต่งเองที�
   const s = sanitize({ setup: { monitor: 'x', count: 99, spot: '__proto__', topHex: 'url(1)', monColor: 'red', deskW: 1e9, screen: 'http://x' }, tint: { gpu: { a: '#ff0000' }, ram: { a: 'expression()' }, evil: { a: '#ffffff' } } });
   assert.equal(s.setup.monitor, DEFAULTS.setup.monitor); assert.equal(s.setup.count, 1); assert.equal(s.setup.spot, 'right'); assert.equal(s.setup.topHex, DEFAULTS.setup.topHex); assert.equal(s.setup.monColor, ''); assert.equal(s.setup.screen, 'valley');
   assert.deepEqual(s.tint, { gpu: { a: '#ff0000', b: '#ff0000' } }); assert.deepEqual(decode(encode(s)), s);
+});
+
+test('ผังคีย์บอร์ดทุกขนาดไม่มีปุ่มซ้อนกัน และทุกรุ่นอ้างของที่มีจริง', () => {
+  for (const id in D.LAYOUTS) { const l = D.LAYOUTS[id], ks = D.layoutKeys(id); assert.equal(new Set(ks.map((k) => k.code)).size, ks.length, id); for (const a of ks) { assert.ok(a.x >= 0 && a.x + a.w <= l.w + 1e-6 && a.y + a.h <= l.h + 1e-6, `${id} ${a.code}`); for (const b of ks) if (a !== b) assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6, `${id} ${a.code} ${b.code}`); } for (const c of ['KeyA', 'Space', 'Enter', 'Escape', 'Backspace']) assert.ok(ks.some((k) => k.code === c), `${id} ${c}`); }
+  for (const k of D.KEYBOARDS) { assert.ok(D.KEYCAPS.some((c) => c.id === k.caps) && D.SWITCHES.some((c) => c.id === k.sw) && D.LAYOUTS[k.layout], k.id); const s = copy(DEFAULTS); s.kb.id = k.id; assert.ok(kbSpec(s).keys.length > 55); }
+  for (const w of D.SWITCHES) assert.ok(VOICE[w.snd], w.id); for (const x of D.SOUNDS) assert.ok(x.id === 'auto' || VOICE[x.id], x.id);
+});
+test('คีย์บอร์ดกับเมาส์วางบนโต๊ะได้ไม่ชนกันทุกขนาด', () => {
+  for (const layout in D.LAYOUTS) for (const k of D.DESKS) for (const p of D.PADS) for (const spot of ['right', 'left', 'floor']) { const s = copy(DEFAULTS); s.kb.layout = layout; Object.assign(s.setup, { desk: k.id, pad: p.id, padSize: p.sizes[0], spot }); fix(s, 'keyboard'); const L = computeSetup(s), id = `${layout} ${k.id} ${p.id} ${spot}`, half = L.kb.w / 2; assert.ok(L.kb.p[0] - half >= L.rect[0] && L.mouse.p[0] + 34 <= L.rect[2], id); assert.ok(L.kb.p[0] + half < L.mouse.p[0] - 34, id); }
+});
+test('เสียงพิมพ์ทุกแบบเป็นค่าจริง มีเสียงดัง และจบภายในหนึ่งในสี่วินาที', () => {
+  for (const k in VOICE) for (const part of ['down', 'up']) for (const size of [0, 1, 2]) { const { out, pk } = render(VOICE[k][part], { rate: 48000, size }); assert.ok(pk > 0.05 && out.every(Number.isFinite), `${k} ${part}`); assert.ok(Math.abs(out.at(-1)) < 0.01, k); }
+  const s = copy(DEFAULTS), a = voiceOf(kbSpec(s), 'auto'); s.kb.plate = 'pc'; assert.ok(voiceOf(kbSpec(s), 'auto').tone < a.tone); assert.equal(voiceOf(kbSpec(s), 'thock').kind, 'thock');
+});
+test('ค่าคีย์บอร์ดจากภายนอกถูกคัดกรอง', () => {
+  const s = sanitize({ kb: { id: 'nope', layout: 'constructor', a: 'red', vol: 9, sound: 'http://x', paint: { KeyA: '#FF0000', Evil: '#ffffff', KeyB: 'url(x)', __proto__: { KeyC: '#ffffff' } } } }); assert.equal(s.kb.id, DEFAULTS.kb.id); assert.equal(s.kb.layout, ''); assert.equal(s.kb.a, ''); assert.equal(s.kb.vol, 1); assert.equal(s.kb.sound, 'auto'); assert.deepEqual(s.kb.paint, { KeyA: '#ff0000' });
+  for (const k of D.layoutKeys('full')) s.kb.paint[k.code] = '#aabbcc'; const t = encode(s); assert.ok(t.length < 8000, String(t.length)); assert.deepEqual(decode(t), s);
 });
