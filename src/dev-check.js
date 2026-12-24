@@ -1,0 +1,20 @@
+/* ใช้เฉพาะตอนพัฒนา: ประกอบทุกรุ่นจริงแล้วรายงานรุ่นที่พังหรือมีพิกัดผิด */
+import * as D from './data/index.js'; import { sanitize, DEFAULTS } from './state.js'; import { PC } from './parts/pc.js'; import { probe } from './core/builder.js';
+/* รูที่ถูกปิดทับ: จุดกลางรูต้องไม่อยู่ในสามเหลี่ยมใดของแผ่น */
+function covered(shape, g) {
+  const P = g.attributes.position; let n = 0;
+  for (const h of shape.holes) { const q = h.getPoints(12), c = q.reduce((a, p) => [a[0] + p.x / q.length, a[1] + p.y / q.length], [0, 0]); 
+    for (let i = 0; i < P.count; i += 3) { const s = [0, 1, 2].map((k) => { const a = i + k, b = i + (k + 1) % 3; return (P.getX(b) - P.getX(a)) * (c[1] - P.getY(a)) - (P.getY(b) - P.getY(a)) * (c[0] - P.getX(a)); }); if (s.every((v) => v > 1e-3) || s.every((v) => v < -1e-3)) { n++; n && (covered.last = c.map(Math.round) + ' ใน ' + shape.holes.map((x) => { const e = x.getPoints(12), X = e.map((a) => a.x), Y = e.map((a) => a.y); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)].map(Math.round).join(','); }).join(' | ')); break; } } }
+  return n;
+}
+export function checkAll(kind) {
+  const pc = new PC(), bad = [], base = () => JSON.parse(JSON.stringify(DEFAULTS)), t0 = performance.now(); let n = 0, maxTris = 0, cur = '';
+  probe.fn = (sh, g) => { if (sh.holes.length && sh.holes.length < 12 && covered(sh, g)) bad.push(`${cur}: รูถูกปิดทับ ${covered.last}`); };
+  const run = (name, f) => { const s = base(); f(s); const q = sanitize(s); cur = name; try { pc.update(q); n++; let tris = 0; pc.root.traverse((o) => { const g = o.geometry; if (!g) return; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); if (g.boundingSphere === null) g.computeBoundingSphere(); if (!Number.isFinite(g.boundingSphere.radius)) bad.push(`${name}: NaN ${o.parent?.name}`); }); maxTris = Math.max(maxTris, tris); const G = pc.slots.gpu, L = pc.L; const xEnd = G.group.position.x + G.dims.L * G.group.scale.x; const fr = L.fans.filter((x) => x.at === 'front').reduce((a, x) => Math.min(a, x.p[0] - 13 * x.s), L.rad?.spot === 'front' ? L.rad.p[0] - 14 : L.xF); if (s.gpu.mount !== 'vertical' && xEnd > fr) bad.push(`${name}: การ์ดชนพัดลมหน้า ${Math.round(xEnd - fr)}`); } catch (e) { bad.push(`${name}: ${e.message}`); } };
+  if (kind === 'case') for (const c of D.CASES) for (const m of ['horizontal', 'vertical']) run(`${c.id}/${m}`, (s) => { s.case.id = c.id; s.gpu.mount = m; });
+  if (kind === 'card') for (const c of D.GPU_CARDS) for (const ch of D.GPU_CHIPS.filter((x) => D.cardFits(c, x)).filter((x, i, a) => a.findIndex((y) => y.size === x.size) === i)) run(`${c.id}/${ch.id}`, (s) => { s.gpu.card = c.id; s.gpu.chip = ch.id; });
+  if (kind === 'board') for (const b of D.BOARDS) run(b.id, (s) => { s.board.id = b.id; s.cpu.id = D.CPUS.find((c) => c.socket === b.socket).id; });
+  if (kind === 'rest') { for (const x of D.RAMS) run(x.id, (s) => { s.ram.id = x.id; if (x.ddr === 'DDR4') { s.cpu.id = 'ryzen-7-5800x3d'; s.board.id = 'asrock-x570-taichi'; } }); for (const x of D.COOLERS) for (const spot of ['top', 'side']) for (const m of ['horizontal', 'vertical']) run(`${x.id}/${spot}/${m}`, (s) => { s.cooler.id = x.id; s.cooler.spot = spot; s.gpu.mount = m; }); for (const x of D.COOLERS.filter((c) => c.type === 'loop')) run(`${x.id}/tower`, (s) => { s.case.id = 'corsair-5000d-airflow'; s.cooler.id = x.id; s.cooler.spot = 'front'; }); for (const x of D.FANS) for (const c of ['black', 'white']) run(`${x.id}/${c}`, (s) => { s.fans.id = x.id; s.fans.color = c; }); for (const x of D.PSUS) run(x.id, (s) => { s.psu.id = x.id; }); for (const x of D.SSDS) run(x.id, (s) => { s.ssd.id = x.id; }); for (const x of D.CPUS) run(x.id, (s) => { s.cpu.id = x.id; }); for (const t of ['stock', 'sleeved', 'strimer']) run(t, (s) => { s.cables.type = t; }); }
+  probe.fn = null;
+  return { kind, n, ms: Math.round(performance.now() - t0), maxTris: Math.round(maxTris), bad: bad.slice(0, 40), badCount: bad.length };
+}
