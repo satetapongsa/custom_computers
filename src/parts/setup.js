@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { Builder, cbox, disc, extr, poly, rrect, plane, tube, dispose, rng } from '../core/builder.js';
-import { calm, plastic, metal, brush, dark, rubber, carbon, label, ink, isLight, shade, clipShadow, paint } from '../core/materials.js';
+import { calm, plastic, metal, brush, dark, rubber, carbon, label, ink, isLight, shade, clipShadow, paint, glow } from '../core/materials.js';
 import { ledMat, zones, clips } from '../core/led.js';
 import { blob } from '../core/textures.js';
 import { MONITORS, MICE, PADS, DESKS, DESK_H, screenSize, byId } from '../data/index.js';
 import { computeSetup } from './setup-layout.js';
 import { shaderScreen, isShader, specTexture, imageTexture, padTexture } from './screens.js';
 import { buildMouse } from './mouse.js';
+import { buildKeyboard, buildWire, LIFT } from './keyboard.js';
+import { kbSpec } from './kb-layout.js';
+import { TypeScreen } from './type-screen.js';
 import { deskWood } from '../scenes/props.js';
 
 const UP = [-Math.PI / 2, 0, 0], sh = { o: null, floor: null };
@@ -31,12 +34,15 @@ function bend(g, R, dz = 0) {
 }
 
 /* จุดกำเนิดอยู่กลางหน้าจอ ฐานอยู่ที่ -(118 + ครึ่งความสูงจอ) */
-function buildMonitor(m, { color, arm, back, smat }) {
+function buildMonitor(m, { color, arm, back, smat, bar, halo }) {
   const B = new Builder(), [w, h] = screenSize(m), body = color || m.body, lite = isLight(body), pl = plastic(calm(body, 0.62), 0.5), pl2 = plastic(lite ? shade(body, 0.86) : shade(body, 1.5), 0.5), mt = metal(lite ? '#8f949d' : '#2b2d32', 0.36), ac = brush(m.accent, 0.42), led = ledMat('desk'), R = m.r, seg = R ? 28 : 1, gnd = -(118 + h / 2), chin = 12;
   // ตัวจอบาง ขอบดำ แล้วค่อยเป็นภาพ
   const T = m.oled ? 9 : 14; B.add(bend(slab(w + 14, h + 10 + chin, T, 2.2, seg), R, -T / 2 - 1.8), pl, { p: [0, -(chin - 5) / 2, 0] }); B.add(bend(new THREE.PlaneGeometry(w + 8, h + 8, seg, 1), R, -0.9), dark(), { p: [0, 0, 0] });
   B.add(bend(new THREE.PlaneGeometry(w, h, R ? 48 : 1, 1), R, 0.05), smat);
   const lb = label(m.brand.toUpperCase(), ink(body), { size: 64 }); B.add(plane(6 * lb.ratio, 6), lb.mat, { p: [0, -h / 2 - 9.6, -1.5] }); B.add(cbox(5, 1.2, 1.2, 0.3), ledMat('desk', 'strip', { gain: 0.9 }), { p: [w / 2 - 22, -h / 2 - 9.6, -1.5 + (R ? (w / 2) ** 2 / 2 / R : 0)], led: 0.4 });
+  // โคมแขวนขอบบน และไฟฟุ้งหลังจอ
+  if (bar) { const y = h / 2 + 16, l = Math.min(460, w * 0.72); B.add(new THREE.CapsuleGeometry(8, l, 6, 18), metal(lite ? '#c9ccd2' : '#26282d', 0.35), { p: [0, y, 14], r: [0, 0, Math.PI / 2] }); B.add(cbox(l * 0.96, 2.4, 7, 1), glow('#ffe2b8', 2.4), { p: [0, y - 7.4, 16] }); B.add(cbox(46, 26, 26, 6), pl2, { p: [0, y - 2, -10] }); }
+  if (halo) B.add(plane(w * 1.75, h * 2), ledMat('desk', 'haze', { map: blob(1), gain: 0.42, double: true }), { p: [0, 20, -T - 74], led: 0.5 });
   // หลังจอ
   const bw = Math.min(w * 0.72, 760), bh = h * 0.62; B.add(bend(slab(bw, bh, 34, 12, seg), R, -T - 14), pl); B.add(bend(slab(bw * 0.97, 16, 6, 2, seg), R, -T - 32), pl2, { p: [0, -bh * 0.36, 0] });
   const z = -T - 31.6; for (let i = 0; i < 26; i++) B.add(cbox(bw * 0.012, 14, 1.4, 0.3), dark(), { p: [(i - 12.5) * bw * 0.022, bh * 0.4, z + (R ? (((i - 12.5) * bw * 0.022) ** 2) / 2 / R : 0)] });
@@ -115,27 +121,36 @@ export class Setup {
     const t = kind === 'image' ? imageTexture(img, m.asp) : specTexture(m.asp, info, a, b), mat = new THREE.MeshBasicMaterial({ map: t }); return { mat, own: [t, mat], dim: mat };
   }
   update(s, { info = [], img = null, n = 0 } = {}) {
-    const u = s.setup, J = JSON.stringify; this.root.visible = u.on; const W = 0.01, wide = () => clips.pc.value.set(-999, -999, 999, 999);
+    const u = s.setup, q = s.kb, J = JSON.stringify; this.root.visible = u.on; const W = 0.01, wide = () => clips.pc.value.set(-999, -999, 999, 999);
     if (!u.on) { wide(); this.L = null; return null; }
     const L = this.L = computeSetup(s), m = byId(MONITORS, u.monitor), p = byId(PADS, u.pad), k = byId(DESKS, u.desk), ms = byId(MICE, u.mouse);
     clips.desk.value.set(...L.rect.map((v) => v * W)); if (L.onDesk) clips.pc.value.copy(clips.desk.value); else wide();
     const top = u.top || k.top, dk = this.put('desk', J([k.id, L.w, top, top === 'custom' && u.topHex, u.legs]), () => ({ group: buildDesk(k, L.w, top, u.topHex, u.legs || k.metal) })); dk.group.position.set(L.cx, L.top, L.cz);
     const back = Math.round(L.mons[0].p[2] - (L.cz - L.d / 2)), a = s.rgb.all.a, b = s.rgb.all.b;
-    const mk = J([m.id, u.monColor, u.stand, u.count, back, u.screen, u.screen === 'spec' && [info, a, b], u.screen === 'image' && n]);
-    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = buildMonitor(m, { color: u.monColor, arm: u.stand === 'arm', back, smat: sc.mat }); g.add(one); if (u.count === 2) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim }; });
-    mo.group.children.forEach((g, i) => { g.position.set(...L.mons[i].p); g.rotation.y = L.mons[i].ry; }); this.dim = mo.dim; this.curve = m.r;
+    const mk = J([m.id, u.monColor, u.stand, u.count, u.bar, u.halo, back, u.screen, u.screen === 'spec' && [info, a, b], u.screen === 'image' && n]);
+    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = buildMonitor(m, { color: u.monColor, arm: u.stand === 'arm', back, smat: sc.mat, bar: u.bar, halo: u.halo }); g.add(one); if (u.count === 2) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim, smat: sc.mat }; });
+    mo.group.children.forEach((g, i) => { g.position.set(...L.mons[i].p); g.rotation.y = L.mons[i].ry; }); this.dim = mo.dim; this.curve = m.r; this.asp = m.asp;
     const art = u.padArt || p.art, pa = u.padA || p.a, pb = u.padB || p.b, pd = this.put('pad', J([p.id, L.pad.w, L.pad.d, art, pa, pb]), () => buildPad(p, L, art, pa, pb)); pd.group.position.set(...L.pad.p);
-    const mu = this.put('mouse', J([ms.id, u.mouseColor]), () => { const o = buildMouse(ms, u.mouseColor), g = new THREE.Group(), B = new Builder(); shadow(B, ms.dims[1] * 1.12, ms.dims[0] * 1.08, [0, 0.35, 0]); g.add(o.group, B.build()); return { group: g }; }); mu.group.position.set(...L.mouse.p); mu.group.rotation.y = L.mouse.ry;
-    if (ms.wired) { const [x, y, z] = L.mouse.p, e = L.cz - L.d / 2, x2 = x + 60; this.put('cable', J([ms.id, x, y, z, e, u.mouseColor]), () => { const B = new Builder(); B.add(tube([[x + 3, y + 9, z - ms.dims[0] / 2 + 3], [x + 10, y + 4, z - ms.dims[0] / 2 - 50], [x + 46, L.top + 6, L.pad.p[2] - L.pad.d / 2 + 20], [x2 + 30, L.top + 3, L.pad.p[2] - L.pad.d / 2 - 40], [x2, L.top + 3, e + 60], [x2, L.top + 2, e + 6], [x2, L.top - 60, e - 8]], 1.9, 70, 7), plastic(u.mouseColor || '#17181b', 0.7)); const g = B.build('cable'); return { group: g }; }).group.userData.part = 'mouse'; } else if (this.slots.cable) { this.free(this.slots.cable); delete this.slots.cable; }
+    const mu = this.put('mouse', J([ms.id, u.mouseColor, u.grip]), () => { const o = buildMouse(ms, u.mouseColor, u.grip), g = new THREE.Group(), B = new Builder(); shadow(B, ms.dims[1] * 1.12, ms.dims[0] * 1.08, [0, 0.35, 0]); g.add(o.group, B.build()); return { group: g }; }); mu.group.position.set(...L.mouse.p); mu.group.rotation.y = L.mouse.ry;
+    if (ms.wired) { const [x, y, z] = L.mouse.p, e = L.cz - L.d / 2, x2 = x + 60; this.put('cable', J([ms.id, x, y, z, e, u.mouseColor]), () => { const B = new Builder(); B.add(tube([[x + 3, y + 9, z - ms.dims[0] / 2 + 3], [x + 10, y + 4, z - ms.dims[0] / 2 - 50], [x + 46, L.top + 6, L.pad.p[2] - L.pad.d / 2 + 20], [x2 + 30, L.top + 3, L.pad.p[2] - L.pad.d / 2 - 40], [x2, L.top + 3, e + 60], [x2, L.top + 2, e + 6], [x2, L.top - 60, e - 8]], 1.9, 70, 7), plastic(u.mouseColor || '#17181b', 0.7)); const g = B.build('cable'); return { group: g }; }).group.userData.part = 'mouse'; } else this.drop('cable');
+    if (q.on) {
+      const sp = kbSpec(s), { on, react, sound, vol, ...look } = q; void on; void sound; void vol; const out = (B, w, d, p) => shadow(B, w, d, p), kb = this.put('keyboard', J(look), () => { out.wire = null; const o = buildKeyboard(sp, out); o.wire = out.wire; return o; }); kb.group.position.set(...L.kb.p); this.rig = kb.rig; kb.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[react]; kb.rig.liftTo = this.bare ? LIFT : 0;
+      if (kb.wire) { const e = L.cz - L.d / 2 - L.kb.p[2]; this.put('kbwire', J([kb.wire, sp.wire, sp.wireHex, Math.round(e)]), () => ({ group: buildWire(sp, kb.wire, e, 70) })).group.position.set(...L.kb.p); this.slots.kbwire.group.userData.part = 'keyboard'; } else this.drop('kbwire');
+    } else { this.drop('keyboard'); this.drop('kbwire'); this.rig = null; }
+    this.typing(this.type);
     return L;
   }
+  drop(k) { if (this.slots[k]) { this.free(this.slots[k]); delete this.slots[k]; } }
+  /* สลับภาพบนจอเป็นหน้ากระดาษที่พิมพ์อยู่ โดยไม่ต้องสร้างจอใหม่ */
+  typing(on) { this.type = on; const mo = this.slots.monitor; if (!mo) return; if (on) { this.page ||= new TypeScreen(); this.page.fit(this.asp); } const to = on ? this.page.mat : mo.smat; mo.group.traverse((o) => { if (o.material === mo.smat || (this.page && o.material === this.page.mat)) o.material = to; }); }
   /* ตอนแยกชิ้นให้เหลือแต่โต๊ะ จะได้ไม่บังชิ้นส่วน */
   clear(v) { for (const k in this.slots) if (k !== 'desk') this.slots[k].group.visible = !v; }
-  tick() { if (this.dim) { const z = zones.desk.u, k = 0.95 * z.uPower.value; this.dim.color.setScalar(k); } }
+  tick(dt = 0) { this.rig?.tick(dt); if (this.type) this.page.mat.color.setScalar(zones.desk.u.uPower.value); if (this.dim) { const z = zones.desk.u, k = 0.95 * z.uPower.value; this.dim.color.setScalar(k); } }
   focus(cat) {
     const L = this.L; if (!L) return null; const V = (p) => new THREE.Vector3(...p).multiplyScalar(0.01), f = L.box, w = f.x1 - f.x0;
     if (cat === 'monitor') { const n = L.mons.length, mw = n === 2 ? L.fw * 2 : L.fw, c = [(L.mons[0].p[0] + L.mons[n - 1].p[0]) / 2, L.mons[0].p[1] - 40, L.mons[0].p[2]]; return { target: V(c), dir: new THREE.Vector3(0.36 * L.side * -1, 0.13, 1), size: [mw * (this.curve ? 1.24 : 1.12), L.sh + 210] }; }
     if (cat === 'mouse') return { target: V([L.mouse.p[0], L.mouse.p[1] + 14, L.mouse.p[2]]), dir: new THREE.Vector3(-0.62, 0.66, 0.9), size: [190, 160] };
+    if (cat === 'keyboard' && L.kb) return { target: V([L.kb.p[0], L.kb.p[1] + 16, L.kb.p[2] + 6]), dir: new THREE.Vector3(-0.34, 0.86, 1), size: [L.kb.w * 1.16, L.kb.d * 1.7] };
     if (cat === 'pad') return { target: V(L.pad.p), dir: new THREE.Vector3(0.12, 0.95, 0.8), size: [L.pad.w * 1.12, L.pad.d * 1.2] };
     if (cat === 'desk') return { target: V([L.cx, (L.floor + f.y1) / 2, L.cz]), dir: new THREE.Vector3(-0.42 * L.side, 0.22, 1), size: [L.w * 1.2, (f.y1 - L.floor) * 1.16] };
     return { target: V([(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2]), dir: null, size: [w * 1.04, (f.y1 - f.y0) * 1.12] };
