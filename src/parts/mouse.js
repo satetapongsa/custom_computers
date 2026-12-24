@@ -21,7 +21,7 @@ function surface(m) {
 function grid(f, U, V) { const pos = [], uv = [], idx = []; U.forEach((u, i) => V.forEach((v, j) => { pos.push(...f(u, v)); uv.push(j / (V.length - 1), 1 - i / (U.length - 1)); if (i && j) { const w = V.length, a = (i - 1) * w + j - 1, b = a + 1, c = i * w + j - 1, d = c + 1; idx.push(a, c, b, b, c, d); } })); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 const lin = (a, b, n) => [...Array(n + 1)].map((_, i) => a + (b - a) * i / n);
 
-export function buildMouse(m, color) {
+export function buildMouse(m, color, grip = '') {
   const f = surface(m), B = new Builder(), body = color || m.body, pl = plastic(calm(body), 0.42), ac = plastic(color ? shade(calm(color), isLight(color) ? 0.86 : 1.6) : calm(m.accent), 0.34), led = ledMat('desk'), [L, W, H] = m.dims;
   const nrm = (u, v) => { const e = 0.004, a = f(u - e, v), b = f(u + e, v), c = f(u, v - e), d = f(u, v + e); return new THREE.Vector3().crossVectors(new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), new THREE.Vector3(d[0] - c[0], d[1] - c[1], d[2] - c[2])).normalize(); };
   const off = (u, v, k) => { const p = f(u, v), n = nrm(u, v); return [p[0] + n.x * k, p[1] + n.y * k, p[2] + n.z * k]; };
@@ -45,6 +45,8 @@ export function buildMouse(m, color) {
   const a = f(0.75, 0.47), b = f(0.75, 0.53), dv = Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.06, t = label(m.brand.toUpperCase(), ink(body), { size: 72 }), lw = Math.min(23, 5.4 * t.ratio), lh = lw / t.ratio, hv = lw / dv / 2, hu = lh / L / 2; B.add(flat(0.75 - hu, 0.75 + hu, 0.5 - hv, 0.5 + hv, 0.22, 8), m.led ? ledMat('desk', 'strip', { map: t.map, gain: 1.7 }) : t.mat, { led: 'uv' });
   if (m.led && (m.shape === 'wing' || m.holes || m.shape === 'mmo')) for (const [v0, v1] of [[0.028, 0.052], [0.948, 0.972]]) B.add(patch(0.5, 0.93, v0, v1, 0.5, 14), led, { led: 'uv' });
   if (m.shape === 'ergo' || m.shape === 'wing') B.add(flat(0.36, 0.7, 0.05, 0.13, 0.12, 10), plastic(shade(calm(body), isLight(body) ? 0.9 : 0.8), 0.85));
+  // เทปกันลื่น
+  if (grip) { const t = plastic(calm(grip), 0.95); for (const v of [[0.04, 0.105], [0.86, 0.96]]) B.add(patch(0.3, 0.8, v[0], v[1], 0.75, 10), t); for (const v of [[0.26, 0.44], [0.56, 0.74]]) B.add(patch(0.06, 0.4, v[0], v[1], 0.6, 8), t); }
   const g = B.build('mouse');
   return { group: g, H };
 }
