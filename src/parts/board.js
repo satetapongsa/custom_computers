@@ -17,7 +17,7 @@ export function boardAnchors(form) {
 }
 
 export function buildBoard(board) {
-  const S = BOARD_STYLES[board.style], A = boardAnchors(board.form), { W, H } = A, B = new Builder(), r = rng(board.name.length * 7), itx = board.form === 'ITX', lite = isLight(S.hs);
+  const S = { ...BOARD_STYLES[board.style], ...board.tint }, A = boardAnchors(board.form), { W, H } = A, B = new Builder(), r = rng(board.name.length * 7), itx = board.form === 'ITX', lite = isLight(S.hs);
   const put = (g, m, x, y, z, o = {}) => B.add(g, m, { p: [x, -y, z], ...o });
   const box = (m, x, y, z, w, h, d, b = 0.6) => put(cbox(w, h, d, b), m, x + w / 2, y + h / 2, z + d / 2);
   const hs = paint(S.hs, 0.42), hs2 = brush(S.ac, 0.45), pl = plastic('#0f1012'), sil = chrome(), led = ledMat('board'), hasLed = (k) => S.led.includes(k);

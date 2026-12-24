@@ -10,14 +10,16 @@ import { buildPump, radiator, buildAir, hoses, buildLoopBlock, pipes, buildRes, 
 import { buildPsu, buildSsd } from './psu.js';
 import { buildCables } from './cables.js';
 import { FanSet, fanParts } from './fan.js';
-import { plastic, acrylic, metal, isLight } from '../core/materials.js';
+import { plastic, acrylic, metal, isLight, clipShadow } from '../core/materials.js';
 import { ledMat, sampleZone, zones } from '../core/led.js';
-import { blob, boxShadow } from '../core/textures.js';
+import { blob } from '../core/textures.js';
 
 export const caseHex = (s) => (s.case.color === 'custom' ? s.case.hex : CASE_COLORS.find((c) => c.id === s.case.color)?.hex || '#15161a');
 export function resolve(s) {
   const chip = byId(GPU_CHIPS, s.gpu.chip), cards = cardsFor(chip);
-  return { case: byId(CASES, s.case.id), cpu: byId(CPUS, s.cpu.id), board: byId(BOARDS, s.board.id), ram: byId(RAMS, s.ram.id), kit: byId(RAM_KITS, s.ram.kit), chip, card: cards.find((c) => c.id === s.gpu.card) || cards[0] || GPU_CARDS[0], cooler: byId(COOLERS, s.cooler.id), fan: byId(FANS, s.fans.id), psu: byId(PSUS, s.psu.id), ssd: byId(SSDS, s.ssd.id) };
+  /* สีที่ผู้ใช้แต่งเองทับสีของรุ่น โดยต่อท้ายรหัสเพื่อให้รู้ว่าต้องสร้างใหม่ */
+  const T = (k, x, f) => { const t = s.tint[k]; return t ? { ...x, ...f(t.a, t.b), id: `${x.id}|${t.a}${t.b}`, tinted: true } : x; }, ab = (a, b) => ({ body: a, accent: b });
+  return { case: byId(CASES, s.case.id), cpu: byId(CPUS, s.cpu.id), board: T('board', byId(BOARDS, s.board.id), (a, b) => ({ tint: { hs: a, ac: b } })), ram: T('ram', byId(RAMS, s.ram.id), ab), kit: byId(RAM_KITS, s.ram.kit), chip, card: T('gpu', cards.find((c) => c.id === s.gpu.card) || cards[0] || GPU_CARDS[0], ab), cooler: T('cooler', byId(COOLERS, s.cooler.id), (a, b) => ({ body: a, fanBody: a, blade: b, metal: b })), fan: T('fans', byId(FANS, s.fans.id), (a, b) => ({ body: a, blade: b })), psu: T('psu', byId(PSUS, s.psu.id), ab), ssd: T('ssd', byId(SSDS, s.ssd.id), ab) };
 }
 
 /* ตัวเครื่องทั้งหมด สร้างใหม่เฉพาะชิ้นที่ค่าของมันเปลี่ยน */
@@ -25,8 +27,8 @@ export class PC {
   constructor() {
     this.root = new THREE.Group(); this.root.name = 'pc'; this.root.scale.setScalar(0.01);
     this.slots = {}; this.explode = 0; this.explodeTo = 0; this.power = 1; this.powerTo = 1; this.show = { panels: true, cooler: true, back: true };
-    const sh = new THREE.Mesh(plane(1, 1), new THREE.MeshBasicMaterial({ map: boxShadow(), transparent: true, depthWrite: false, opacity: 0.85 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 2; sh.renderOrder = 1; this.shadow = sh; this.root.add(sh);
-    const gl = new THREE.Mesh(plane(1, 1), ledMat('case', 'haze', { map: blob(1.4), gain: 0.15 })); gl.geometry.setAttribute('aLed', new THREE.Float32BufferAttribute([0, 1, 0, 1], 1)); gl.rotation.x = -Math.PI / 2; gl.position.y = 2.8; gl.renderOrder = 2; this.under = gl; this.root.add(gl);
+    const sh = new THREE.Mesh(plane(1, 1), clipShadow('pc', 0.85)); sh.rotation.x = -Math.PI / 2; sh.position.y = 2; sh.renderOrder = 1; this.shadow = sh; this.root.add(sh);
+    const gl = new THREE.Mesh(plane(1, 1), ledMat('case', 'haze', { map: blob(1.4), gain: 0.15, clip: 'pc' })); gl.geometry.setAttribute('aLed', new THREE.Float32BufferAttribute([0, 1, 0, 1], 1)); gl.rotation.x = -Math.PI / 2; gl.position.y = 2.8; gl.renderOrder = 2; this.under = gl; this.root.add(gl);
     this.lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 0, 1); this.root.add(l); return l; });
     this.inv = new THREE.Matrix4(); this.box = {};
   }
@@ -64,15 +66,15 @@ export class PC {
     const ck = J([lk, P.cooler.id, white, P.board.form, P.ram.h, vert, G.key, loop && s.cooler.coolant, bx, by]);
     const C = this.put('cooler', ck, () => this.buildCooler(P, L, s, cpu, white, vert, gp, gs, G)); C.group.userData.home = [0, 0, 0]; C.group.userData.ex = [0, 0, 0];
     // พัดลม
-    const fk = J([P.fan.id, s.fans.color, L.fans]);
-    this.put('fans', fk, () => { const f = new FanSet(fanParts(P.fan, { color: s.fans.color }), L.fans); return { group: f.group, set: f }; });
+    const fk = J([P.fan.id, s.fans.color, L.fans]), fcol = P.fan.tinted ? 'custom' : s.fans.color;
+    this.put('fans', fk, () => { const f = new FanSet(fanParts(P.fan, { color: fcol }), L.fans); return { group: f.group, set: f }; });
     // สาย
     const pw = G.anchors.power, gpow = { vertical: vert, pin12: G.anchors.pin12, p: vert ? [gp[0] + pw[0] * gs, gp[1] + pw[1] * gs, gp[2] + pw[2] * gs] : [gp[0] + pw[0] * gs, gp[1] - pw[2] * gs, gp[2] + pw[1] * gs] };
     this.put('cables', J([lk, s.cables, gpow, P.board.form]), () => ({ group: buildCables(L, A, gpow, s.cables) }));
     // ขายึดการ์ด
     const need = vert || s.gpu.support;
     if (need) this.put('support', J([vert, gp, gd, L.floor, s.gpu.support]), () => ({ group: support(vert, gp, gd, L, gs) })); else this.drop('support');
-    const sz = this.shadow; sz.scale.set(L.D * 1.75, L.W * 2.1, 1); this.under.scale.set(L.D * 2.7, L.W * 3.6, 1);
+    const sz = this.shadow; sz.scale.set(L.D * 1.75, L.W * 2.1, 1); this.under.scale.set(L.D * (s.setup.on ? 2 : 2.7), L.W * (s.setup.on ? 2.6 : 3.6), 1);
     const pts = [[L.xF - 90, by - 150, L.trayZ + 110], [bx + 130, vert ? gp[1] + 178 : by - 226, L.zG - 26], [bx + 120, L.yT - 80, L.trayZ + 120]]; this.lights.forEach((l, i) => l.position.set(...pts[i]));
     this.soft = [caseHex(s), P.card.body, white ? '#fff' : '#000'].map((c) => (isLight(c) ? 0.55 : 1));
     this.apply(true);
@@ -96,7 +98,7 @@ export class PC {
       if (R.spot === 'front') { dir = [-1, 0, 0]; ends = [[R.p[0] - R.thick / 2, R.p[1] + e, R.p[2] + 26], [R.p[0] - R.thick / 2, R.p[1] + e, R.p[2] - 26]]; }
     }
     if (c.type === 'aio') {
-      const p = buildPump(c, white); sub(p.group, top, null, [0, 0, 190]);
+      const p = buildPump(c, white && !c.tinted); sub(p.group, top, null, [0, 0, 190]);
       if (ends) { const w = (q) => [top[0] + q[0], top[1] + q[1], top[2] + q[2]]; out.hose = hoses(p.ports.map(w), ends, dir, white); g.add(out.hose); }
       return out;
     }
@@ -142,7 +144,7 @@ export class PC {
   focus(cat) {
     const L = this.L, s = (p) => new THREE.Vector3(p[0], p[1], p[2]).multiplyScalar(0.01), [bx, by, bz] = L.board, g = (k) => this.slots[k].group.position.toArray();
     const mid = [0, L.foot + L.H / 2, 0];
-    const F = { board: [[bx + 122, by - 150, bz], [0.25, 0.12, 1], 5.4], cpu: [g('cpu'), [0.12, 0.1, 1], 2.1], ram: [[bx + 190, by - 80, bz + 40], [0.75, 0.35, 1], 3.1], ssd: [g('ssd'), [0.1, 0.35, 1], 2.4], cooler: [[bx + 125, by - 70, bz + 60], [0.35, 0.18, 1], 4.8], gpu: [[bx + 160, this.slots.gpu.group.position.y - (this.vertical ? -60 : 30), bz + 110], [0.3, this.vertical ? 0.1 : -0.2, 1], 6.4], psu: [L.psu.p, L.dual ? [-0.55, 0.12, -1] : [-0.1, 0.16, 1], 4.6], cables: [[L.boardR - 20, by - 140, bz + 60], [0.55, 0.2, 1], 4.6], fans: [mid, [1.0, 0.1, 1.25], 9.4] };
+    const F = { board: [[bx + 122, by - 150, bz], [0.25, 0.12, 1], 5.4], cpu: [g('cpu'), [0.12, 0.1, 1], 2.1], ram: [[bx + 190, by - 80, bz + 40], [0.75, 0.35, 1], 3.1], ssd: [g('ssd'), [0.1, 0.35, 1], 2.4], cooler: [[bx + 125, by - 70, bz + 60], [0.35, 0.18, 1], 4.8], gpu: [[bx + 160, this.slots.gpu.group.position.y - (this.vertical ? -60 : 30), bz + 110], [0.3, this.vertical ? 0.1 : -0.2, 1], 7.2], psu: [L.psu.p, L.dual ? [-0.55, 0.12, -1] : [-0.1, 0.16, 1], 4.6], cables: [[L.boardR - 20, by - 140, bz + 60], [0.55, 0.2, 1], 4.6], fans: [mid, [1.0, 0.1, 1.25], 9.4] };
     if (!F[cat]) return null; const [p, d, dist] = F[cat]; return { target: s(p), dir: new THREE.Vector3(...d).normalize(), dist };
   }
 }

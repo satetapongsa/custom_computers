@@ -18,7 +18,7 @@ function rotorGeo(R, o = {}) { return bladesGeo({ hub: R * 0.34, tip: R * 0.955,
 
 export function buildGpu(card, chip, { water = null, zone = 'gpu' } = {}) {
   const D = gpuDims(card, chip, water), { L, T, H } = D, B = new Builder(), rotors = [];
-  const body = paint(card.body, 0.44), pl = plastic(card.body, 0.4), pl2 = plastic(shade(card.body, isLight(card.body) ? 0.86 : 1.5), 0.42), ac = brush(card.accent, 0.42), led = ledMat(zone), lite = isLight(card.body), al = metal('#a7abb2', 0.38), blk = dark();
+  const body = paint(card.body, 0.44), pl = plastic(card.body, 0.4), pl2 = plastic(shade(card.body, isLight(card.body) ? 0.86 : 1.5), 0.42), ac = brush(card.accent, 0.42), led = ledMat(zone), lite = isLight(card.body), al = metal('#6c7077', 0.5), blk = dark();
   const has = (k) => card.led.includes(k);
 
   // แผ่นวงจร ขา PCIe แผ่นยึดหลังเครื่อง
