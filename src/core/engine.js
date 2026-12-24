@@ -14,16 +14,16 @@ import { tickLcd } from './lcd.js';
 const Q = { low: { pr: 1, msaa: 0, bloom: false, min: 0.7 }, auto: { pr: Infinity, msaa: 4, bloom: true, min: 0.6 }, high: { pr: Infinity, msaa: 4, bloom: true, min: 1 }, ultra: { pr: Infinity, msaa: 8, bloom: true, min: 1, reflect: true } };
 
 export class Engine {
-  constructor(el, pc, getState) {
-    this.el = el; this.pc = pc; this.get = getState; this.fps = 60;
+  constructor(el, pc, setup, getState) {
+    this.el = el; this.pc = pc; this.setup = setup; this.floor = 0; this.get = getState; this.fps = 60;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.info.autoReset = false; el.append(r.domElement); r.domElement.setAttribute('aria-label', 'โมเดลสามมิติของคอมพิวเตอร์ ลากเพื่อหมุน');
-    this.scene = new THREE.Scene(); this.scene.add(pc.root);
+    this.scene = new THREE.Scene(); this.scene.add(pc.root, setup.root);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.3, 900);
     const c = this.controls = new OrbitControls(this.camera, r.domElement); c.enableDamping = true; c.dampingFactor = 0.07; c.minDistance = 1.6; c.maxDistance = 22; c.maxPolarAngle = Math.PI * 0.53; c.enablePan = true; c.screenSpacePanning = true; c.rotateSpeed = 0.8; c.zoomSpeed = 0.8;
     this.key = new THREE.DirectionalLight('#fff', 1.4); this.key.position.set(5, 11, 9); this.hemi = new THREE.HemisphereLight('#fff', '#222', 0.4); this.rim = new THREE.DirectionalLight('#fff', 0.5); this.rim.position.set(-8, -0.4, -9); this.scene.add(this.key, this.hemi, this.rim);
     this.composer = null; this.spin = false; this.fly = null; this.off = [0, 0]; this.t = 0; this.acc = 0; this.n = 0; this.pr = 1; this.cap = 120; this.next = 0; this.slow = 0; this.home = { target: new THREE.Vector3(0, 2.35, 0), pos: new THREE.Vector3(5.2, 4.1, 11.6) };
-    this.camera.position.copy(this.home.pos); c.target.copy(this.home.target); c.addEventListener('start', () => { this.fly = null; });
+    this.camera.position.copy(this.home.pos); c.target.copy(this.home.target); c.addEventListener('start', () => { this.fly = null; this.shown = ''; });
     new ResizeObserver(() => this.resize()).observe(el); this.last = performance.now(); this.onTick = [];
     r.setAnimationLoop((t) => this.frame(t));
   }
@@ -50,31 +50,51 @@ export class Engine {
     if (this.set) { this.scene.remove(this.set.group); dispose(this.set.group); this.set.extra?.forEach((x) => x.dispose()); this.set.env.rt.dispose(); this.dome && dispose(this.dome); this.dome = null; }
     const S = this.set = buildScene(id, { renderer: this.renderer, opt }); this.scene.add(S.group); S.env.rt = makeEnv(this.renderer, S.env); this.scene.environment = S.env.rt.texture;
     this.scene.background = S.bg || S.cover || (S.bgColor ? new THREE.Color(S.bgColor) : new THREE.Color('#08090b')); this.scene.backgroundRotation.set(0, 0, 0); if (S.bgSky) { this.dome = sky(S.bgSky); this.scene.add(this.dome); }
-    this.cover = S.cover; this.key.color.set(S.key[0]); this.key.intensity = S.key[1]; this.hemi.color.set(S.hemi[0]); this.hemi.groundColor.set(S.hemi[1]); this.hemi.intensity = S.hemi[2]; this.rim.intensity = S.key[1] * 0.7; this.controls.maxDistance = S.maxDist; this.pc.shadow.material.opacity = S.light ? 0.5 : 0.85; this.pc.under.visible = !S.light; this.makeReflect();
+    this.cover = S.cover; this.key.color.set(S.key[0]); this.key.intensity = S.key[1]; this.hemi.color.set(S.hemi[0]); this.hemi.groundColor.set(S.hemi[1]); this.hemi.intensity = S.hemi[2]; this.rim.intensity = S.key[1] * 0.7; this.controls.maxDistance = S.maxDist; this.pc.shadow.material.opacity = S.light ? 0.5 : 0.85; this.pc.under.visible = !S.light; this.makeReflect(); this.placeScene();
+  }
+  /* เลื่อนฉากให้พื้นอยู่ใต้โต๊ะ และขยายแท่นให้รับโต๊ะได้พอดี */
+  placeScene() {
+    const S = this.set, L = this.setup.L; if (!S) return; const f = this.floor = L ? L.floor * 0.01 : 0, b = L?.box; this.controls.maxDistance = L ? 46 : S.maxDist; if (this.refl) this.refl.position.y = f + 0.004;
+    if (!L) { S.group.position.y = S.baseY ??= S.group.position.y; return; }
+    const U = { cx: (b.x0 + b.x1) / 2, w: b.x1 - b.x0, floor: L.floor, z0: Math.min(b.z0, L.onDesk ? b.z0 : -this.pc.L.W / 2), cz: L.cz, d: L.d };
+    if (S.place) S.place(U); else S.group.position.set(U.cx * 0.01, f, U.cz * 0.01);
+    if (S.plat) { const r = Math.hypot(U.w, U.d) * 0.005 + 0.9, q = S.platR, box = Array.isArray(q); S.plat.scale.set(0.01 * (box ? (U.w * 0.005 + 1.6) / q[0] : r / q), 0.01, 0.01 * (box ? (U.d * 0.005 + 1.8) / q[1] : r / q)); }
   }
   setLook(expo, bloom) { this.renderer.toneMappingExposure = expo * (this.set?.light ? 0.92 : 1.08); if (this.bloom) this.bloom.strength = bloom * 0.6 * (this.set?.light ? 0.5 : 1); }
   makeReflect() {
     if (this.refl) { this.refl.dispose?.(); this.refl.geometry.dispose(); this.refl.removeFromParent(); this.refl = null; } if (!this.q?.reflect || !this.set?.reflect) return;
     const m = this.refl = new Reflector(new THREE.CircleGeometry(14, 48), { textureWidth: 768, textureHeight: 768, multisample: 0, shader: { name: 'soft', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, k: { value: this.set.reflect } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 v; varying vec2 p; void main(){ v=textureMatrix*vec4(position,1.); p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float k; varying vec4 v; varying vec2 p; void main(){ vec2 u=v.xy/v.w; vec3 c=vec3(0.); for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) c+=min(texture2D(tDiffuse,u+vec2(float(i),float(j))*.0028).rgb,vec3(3.)); gl_FragColor=vec4(c/25.*k*smoothstep(13.,3.,length(p)),1.); }' } });
-    m.material.transparent = true; m.material.blending = THREE.AdditiveBlending; m.material.depthWrite = false; m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.renderOrder = 1; this.scene.add(m);
+    m.material.transparent = true; m.material.blending = THREE.AdditiveBlending; m.material.depthWrite = false; m.rotation.x = -Math.PI / 2; m.position.y = this.floor + 0.004; m.renderOrder = 1; this.scene.add(m);
   }
 
   goto(target, pos, time = 0.9) { this.fly = { a: this.controls.target.clone(), b: target.clone(), s: new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(this.controls.target)), e: new THREE.Spherical().setFromVector3(pos.clone().sub(target)), t: 0, d: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : time }; const f = this.fly; let d = f.e.theta - f.s.theta; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; f.dt = d; }
+  /* ระยะกล้องที่เห็นกรอบขนาดที่กำหนด (มม.) เต็มพื้นที่ซึ่งไม่ถูกแผงบัง */
+  fit([w, h]) { const t = Math.tan(this.camera.fov * Math.PI / 360), vw = (this.w - Math.abs(this.off[0]) * 2) / this.h, vh = 1 - Math.abs(this.off[1]) * 2 / this.h; return Math.max(w * 0.005 / (t * Math.max(0.25, vw)), h * 0.005 / (t * vh)); }
+  frameSetup(cat) {
+    const f = this.setup.focus(cat); if (!f) return false; const H = this.set?.hero, dir = (f.dir || new THREE.Vector3(...(H ? [H[0] * 0.8, Math.max(0.1, H[1]), H[2]] : [-0.2 * this.setup.L.side, 0.17, 1]))).clone().normalize();
+    this.goto(f.target, f.target.clone().addScaledVector(dir, this.fit(f.size) + (cat === 'all' ? this.setup.L.d * 0.004 : 0))); return true;
+  }
   view(name) {
+    this.shown = name;
+    if (name === 'all' && this.frameSetup('all')) return;
+    if (this.setup.L) { const a = { front: -Math.PI / 2 + 0.2, back: Math.PI / 2 - 0.2, right: Math.PI }[name]; this.turnTo(a || 0); if (a) name = 'side'; }
     const L = this.pc.L, c = new THREE.Vector3(0, (L.foot + L.H / 2) * 0.01, 0), d = Math.max(L.H, L.D) * 0.01 * (name === 'hero' ? this.set?.hero?.[3] || 3.15 : 2.75), V = { hero: this.set?.hero || [0.46, 0.13, 1], side: [0, 0.03, 1], front: [1, 0.08, 0.12], back: [-1, 0.12, -0.35], right: [0.15, 0.1, -1], top: [0.25, 1.35, 0.8], low: [0.5, -0.035, 1] }[name] || [0.46, 0.13, 1];
     const a = this.pc.root.rotation.y; void a; this.goto(c, c.clone().add(new THREE.Vector3(V[0], V[1], V[2]).normalize().multiplyScalar(d)));
   }
-  focus(cat) { const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion; const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
+  /* หมุนตัวเครื่องแทนการอ้อมกล้อง เพราะด้านหลังโต๊ะเป็นผนังและด้านข้างเป็นจอ */
+  turnTo(a) { const c = this.pc.root.rotation.y, T = Math.PI * 2; this.turn = c + ((((a - c) % T) + T * 1.5) % T - Math.PI); }
+  focus(cat) { this.shown = cat; if (['monitor', 'mouse', 'pad', 'desk'].includes(cat)) { if (!this.frameSetup(cat)) this.view('hero'); return; } const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion.clone(); if (this.setup.L) { const a = f.dir.z < -0.5 ? Math.PI : 0; this.turnTo(a); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); } const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
 
   frame(now) {
     // จำกัดเฟรมตามที่ตั้งไว้ โดยยึดจังหวะจริงของจอ
     this.ticks = (this.ticks || 0) + 1; if (now - (this.t0 || 0) > 1000) { this.hz = Math.max((this.hz || 60) * 0.995, this.ticks * 1000 / (now - (this.t0 || now - 1000))); this.t0 = now; this.ticks = 0; }
     if (this.cap) { const iv = 1000 / this.cap; if (now < this.next - 1.2) return; this.next = now - this.next > iv ? now + iv : this.next + iv; }
     const raw = (now - this.last) / 1000; this.last = now; if (!this.set || !this.composer || !this.pc.P) return; const dt = Math.min(0.05, Math.max(0, raw)); this.t += dt; const s = this.get();
+    if (this.turn != null) { const a = this.pc.root.rotation, d = this.turn - a.y; a.y += d * (1 - Math.exp(-dt * 6)); if (Math.abs(d) < 0.003) { a.y = this.turn; this.turn = null; } this.onTurn?.(); }
     if (this.spin) { this.pc.root.rotation.y += dt * 0.42; } 
     if (this.fly) { const f = this.fly; f.t = Math.min(1, f.t + dt / f.d); const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.controls.target.lerpVectors(f.a, f.b, k); const sp = new THREE.Spherical(f.s.radius + (f.e.radius - f.s.radius) * k, f.s.phi + (f.e.phi - f.s.phi) * k, f.s.theta + f.dt * k); this.camera.position.setFromSpherical(sp).add(this.controls.target); if (f.t >= 1) this.fly = null; }
-    this.controls.dampingFactor = 1 - Math.exp(-dt * 5); this.controls.update(dt); if (this.camera.position.y < 0.12) this.camera.position.y = 0.12;
-    this.pc.tick(dt, s); tickLeds(dt, this.pc.power, this.pc.inv); tickLcd(this.t); this.set.tick?.(this.t, dt, this.scene);
+    this.controls.dampingFactor = 1 - Math.exp(-dt * 5); this.controls.update(dt); const lo = this.floor + 0.12; if (this.camera.position.y < lo) this.camera.position.y = lo;
+    this.pc.tick(dt, s); this.setup.tick(); tickLeds(dt, this.pc.power, this.pc.inv); tickLcd(this.t); this.set.tick?.(this.t, dt, this.scene);
     if (this.cover?.image) { const i = this.cover.image, a = this.w / this.h, b = i.width / i.height; this.cover.matrixAutoUpdate = true; if (a > b) { this.cover.repeat.set(1, b / a); this.cover.offset.set(0, (1 - b / a) / 2); } else { this.cover.repeat.set(a / b, 1); this.cover.offset.set((1 - a / b) / 2, 0); } }
     this.renderer.info.reset(); this.composer.render(dt); for (const f of this.onTick) f(this.t, dt);
     // ปรับความละเอียดอัตโนมัติเมื่อเฟรมเรตตก
@@ -90,5 +110,5 @@ export class Engine {
     this.slow = 0; if (f > goal * 0.96 && this.pr < this.maxPr && this.t > (this.rest || 0)) { this.rest = this.t + 40; set(Math.min(this.maxPr, this.pr * 1.12)); }
   }
   shot() { this.composer.render(0); return new Promise((r) => this.renderer.domElement.toBlob(r, 'image/png')); }
-  pick(x, y) { const b = this.el.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1), this.camera); const hits = rc.intersectObject(this.pc.root, true); for (const h of hits) { let o = h.object; if (h.object.material?.transparent && h.object.material.depthWrite === false) continue; if (!o.visible) continue; while (o && !o.userData.part && o !== this.pc.root) { if (!o.visible) break; o = o.parent; } if (o?.userData.part) return o.userData.part; } return null; }
+  pick(x, y) { const b = this.el.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1), this.camera); const hits = rc.intersectObjects(this.setup.root.visible ? [this.pc.root, this.setup.root] : [this.pc.root], true); for (const h of hits) { let o = h.object; if (h.object.material?.transparent && h.object.material.depthWrite === false) continue; if (!o.visible) continue; while (o && !o.userData.part && o !== this.pc.root && o !== this.setup.root) { if (!o.visible) break; o = o.parent; } if (o?.userData.part) return o.userData.part; } return null; }
 }
