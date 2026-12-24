@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+import { Builder, cbox, disc, extr, poly, rrect, plane, revolve, tube, rng, unitBox } from '../core/builder.js';
+import { paint, plastic, metal, wood, dark, rubber, label, chrome, glow, brush, gloss } from '../core/materials.js';
+import { woodTexture, noiseTexture, canvas, tex, blob, boxShadow } from '../core/textures.js';
+import { ledMat, ledGLSL, zones } from '../core/led.js';
+
+const memo = new Map(); const once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+export const matt = (color, rough = 0.9) => once('mt' + color + rough, () => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 }));
+export const fabric = (a, b) => once('fb' + a + b, () => { const m = new THREE.MeshStandardMaterial({ map: noiseTexture(a, b, 1), roughness: 1 }); m.userData.box = 0.006; return m; });
+export const floorWood = (k = 'floor') => once('fw' + k, () => { const m = new THREE.MeshStandardMaterial({ map: woodTexture(k), roughness: 0.42 }); m.userData.box = 0.0009; return m; });
+export const deskWood = (k) => once('dw' + k, () => { const m = new THREE.MeshStandardMaterial({ map: woodTexture(k), roughness: 0.5 }); m.userData.box = 0.0011; return m; });
+/* แสงฟุ้งบนผนังและเงานุ่มที่พื้น: แผ่นเดียวแทนการคำนวณเงาจริง */
+export function haze(B, w, h, p, r, gain = 0.5, u = 0.5) { B.add(plane(w, h), ledMat('room', 'haze', { map: blob(1), gain }), { p, r, led: u }); }
+export const shadowMat = once('shm', () => { const m = new THREE.MeshBasicMaterial({ map: boxShadow(), transparent: true, depthWrite: false, opacity: 0.75 }); m.userData.order = 1; return m; });
+export const softShadow = (B, w, d, p) => B.add(plane(w * 1.7, d * 1.7), shadowMat, { p, r: [-Math.PI / 2, 0, 0] });
+
+/* ภาพบนจอมอนิเตอร์: เชดเดอร์เดียว ใช้สีไฟของห้อง */
+export const wallpaper = (k = 0) => once('wp' + k, () => { const m = new THREE.ShaderMaterial({ uniforms: { ...zones.room.u }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; ${ledGLSL}
+  float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=h11(i.x+i.y*57.),b=h11(i.x+1.+i.y*57.),c=h11(i.x+(i.y+1.)*57.),d=h11(i.x+1.+(i.y+1.)*57.); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+  void main(){ vec2 p=v; float t=uT*.1; vec3 a=led(.2,vec3(0.)), b=led(.7,vec3(260.,200.,0.)); vec3 c=mix(vec3(.01,.015,.05),mix(a,b,p.x)*.55,pow(1.-p.y,1.6));
+  float sun=length((p-vec2(.66,.52))*vec2(${k ? '1.' : '2.3'},1.)); c+=smoothstep(.2,.19,sun)*mix(b,vec3(1.,.85,.6),p.y)*1.2+exp(-sun*5.)*b*.5;
+  for(int i=0;i<4;i++){ float f=float(i); float h=.44-f*.1+.14*n2(vec2(p.x*(3.+f*2.)+t*(1.+f)+f*9.,f))+.05*n2(vec2(p.x*(12.+f*5.)+t*(2.+f*2.),f+3.)); c=mix(c,mix(a,b,.5)*(.16-.036*f),smoothstep(h+.004,h-.004,p.y)); }
+  c+=step(.985,h11(floor(p.x*210.)+floor(p.y*90.)*311.))*step(.55,p.y)*.6; c*=.55+.45*smoothstep(0.,.02,p.y); gl_FragColor=vec4(c*1.25,1.); }` }); return m; });
+
+export function monitor(B, p, w, h, ry = 0, k = 0) {
+  B.at(p, [0, ry, 0], (b) => {
+    const pl = plastic('#121316', 0.4); b.add(cbox(w + 14, h + 18, 16, 3), pl, { p: [0, 0, -10] }); b.add(cbox(w * 0.6, h * 0.6, 40, 12), pl, { p: [0, 0, -30] }); b.add(plane(w, h), wallpaper(k), { p: [0, 3, -1.4] });
+    b.add(cbox(60, h * 0.5 + 130, 26, 5), metal('#33353a', 0.4), { p: [0, -h * 0.25 - 60, -64] }); b.add(extr(poly([[-150, 0], [150, 0], [110, 150], [-110, 150]]), 9, 3), metal('#2a2c30', 0.4), { p: [0, -h / 2 - 128, 40], r: [-Math.PI / 2, 0, 0] });
+    b.add(new THREE.TorusGeometry(48, 5, 8, 40), ledMat('room'), { p: [0, 0, -52], led: 'uv' });
+  });
+}
+/* คีย์บอร์ดแยกปุ่มจริง 87 ปุ่ม แสงลอดใต้ปุ่ม */
+export function keyboard(B, p, ry = 0, body = '#15161a') {
+  B.at(p, [0, ry, 0], (b) => {
+    b.add(cbox(362, 20, 140, 6), metal(body, 0.42), { p: [0, 12, 0] }); b.add(cbox(346, 2, 124, 0.5), ledMat('room', 'strip', { gain: 1.5 }), { p: [0, 22, 0], led: 'x' });
+    const kc = plastic(body === '#15161a' ? '#1d1f23' : '#f2f3f5', 0.6), k2 = plastic(body === '#15161a' ? '#3a3e46' : '#cfd4dc', 0.6), U = 19;
+    const rows = [[[1, 1], [0, 1], [1, 4], [0, 0.5], [1, 4], [0, 0.5], [1, 4]], [[1, 13], [2, 1]], [[1.5, 1], [1, 12], [1.5, 1]], [[1.75, 1], [1, 11], [2.25, 1]], [[2.25, 1], [1, 10], [2.75, 1]], [[1.25, 3], [6.25, 1], [1.25, 4]]];
+    const key = (x, z, w, a) => { b.add(cbox(w * U - 2.4, 9, U - 2.4, 1.6), a ? k2 : kc, { p: [x + w * U / 2, 28.5, z] }); };
+    rows.forEach((r, j) => { let x = -172, z = -52 + j * U + (j ? 5 : 0); r.forEach(([w, n], q) => { if (w === 0) { x += n * U; return; } for (let i = 0; i < n; i++) { key(x, z, w, (w > 1.2 && w < 6) || (j === 0 && q === 0)); x += w * U; } }); if (j < 3) for (let i = 0; i < 3; i++) key(117 + i * U, z, 1, 0); if (j === 4) key(117 + U, z, 1, 1); if (j === 5) for (let i = 0; i < 3; i++) key(117 + i * U, z, 1, 1); });
+  });
+}
+export function mouse(B, p, ry = 0) { B.at(p, [0, ry, 0], (b) => { const g = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2); b.add(g, plastic('#17181b', 0.4), { s: [32, 38, 62] }); b.add(cbox(1, 24, 60, 0.3), dark(), { p: [0, 27, -28], r: [0.5, 0, 0] }); b.add(new THREE.CylinderGeometry(8, 8, 7, 20), ledMat('room'), { p: [0, 33, -30], r: [0, 0, Math.PI / 2], led: 0.4 }); b.add(new THREE.TorusGeometry(1, 0.03, 6, 48), ledMat('room'), { p: [0, 3, 0], r: [Math.PI / 2, 0, 0], s: [32, 62, 60], led: 'uv' }); }); }
+export function pad(B, p, w, d) { B.add(cbox(w, 4, d, 1.6), fabric('#121317', '#25272d'), { p: [p[0], p[1] + 2, p[2]] }); const m = ledMat('room'); for (const s of [-1, 1]) { B.add(cbox(w, 3.6, 3, 1), m, { p: [p[0], p[1] + 2.4, p[2] + s * d / 2], led: 'x' }); B.add(cbox(3, 3.6, d, 1), m, { p: [p[0] + s * w / 2, p[1] + 2.4, p[2]], led: 'z' }); } }
+export function speaker(B, p, ry = 0) { B.at(p, [0, ry, 0], (b) => { b.add(cbox(130, 220, 150, 9), plastic('#15161a', 0.45), { p: [0, 114, 0] }); for (const [y, r] of [[80, 46], [170, 24]]) { b.add(revolve([[r + 5, 0], [r + 5, 4], [r, 4], [r, 0], [r * 0.5, -10], [r * 0.4, -4], [0, -1]], 40), rubber(), { p: [0, y, 76] }); b.add(new THREE.TorusGeometry(r + 6, 1.6, 6, 48), ledMat('room'), { p: [0, y, 78], led: 'uv' }); } }); }
+export function headset(B, p) { B.at(p, [0, 0.5, 0], (b) => { const m = metal('#2b2d32', 0.36); b.add(disc(56, 9, 3, 36), m, { r: [-Math.PI / 2, 0, 0] }); b.add(cbox(14, 250, 14, 4), m, { p: [0, 130, -10] }); b.add(cbox(34, 12, 60, 5), m, { p: [0, 254, 0] }); b.add(new THREE.TorusGeometry(84, 9, 10, 40, Math.PI), plastic('#1a1b1f', 0.5), { p: [0, 186, 4] }); for (const s of [-1, 1]) { b.add(disc(42, 30, 8, 32), plastic('#1a1b1f', 0.5), { p: [s * 68, 160, 4], r: [0, s * Math.PI / 2, 0] }); b.add(new THREE.TorusGeometry(26, 2.4, 8, 36), ledMat('room'), { p: [s * 99, 160, 4], r: [0, Math.PI / 2, 0], led: 'uv' }); } }); }
+export function plant(B, p, k = 1, seed = 3) {
+  const r = rng(seed); B.at(p, [0, 0, 0], (b) => { b.add(revolve([[52, 0], [66, 110], [60, 110], [58, 96], [0, 96]], 28), matt('#d8d3ca', 0.8), { r: [-Math.PI / 2, 0, 0] }); const lf = once('leaf', () => { const g = new THREE.PlaneGeometry(1, 1, 4, 8), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) + 0.5, x = P.getX(i); P.setXYZ(i, x * Math.sin(Math.PI * Math.min(1, y * 0.94 + 0.05)) * 0.3, y, -y * y * 0.55 + Math.abs(x) * 0.12); } g.computeVertexNormals(); return g; }); const m = once('leafm', () => new THREE.MeshStandardMaterial({ color: '#2f5d36', roughness: 0.55, side: THREE.DoubleSide })), m2 = once('leafm2', () => new THREE.MeshStandardMaterial({ color: '#4a7d45', roughness: 0.55, side: THREE.DoubleSide })); for (let i = 0; i < 38; i++) { const s = 130 + r() * 190; b.add(lf, i % 3 ? m : m2, { p: [(r() - 0.5) * 40, 96, (r() - 0.5) * 40], r: [-0.1 - r() * 1.0, r() * 6.28, 0, 'YXZ'], s }); } }, k); }
+export function mug(B, p, c = '#d9dce1') { B.at(p, [-Math.PI / 2, 0, 0], (b) => { b.add(revolve([[0, 0], [38, 0], [41, 4], [41, 92], [37, 92], [37, 70], [0, 70]], 32), matt(c, 0.35)); b.add(new THREE.TorusGeometry(24, 5, 8, 24, Math.PI), matt(c, 0.35), { p: [40, 0, 48], r: [Math.PI / 2, 0, -Math.PI / 2] }); }); }
+export function chair(B, p, ry, ac = '#b0202c') {
+  B.at(p, [0, ry, 0], (b) => { const lt = plastic('#17181c', 0.55), a = plastic(ac, 0.55), m = metal('#2b2d31', 0.35); b.add(extr(rrect(500, 500, 90), 110, 26, 8), lt, { p: [0, 430, 0], r: [-Math.PI / 2, 0, 0] }); const bk = [[-170, 0], [170, 0], [255, 220], [235, 470], [165, 800], [-165, 800], [-235, 470], [-255, 220]]; b.add(extr(poly(bk), 110, 30), lt, { p: [0, 520, -290], r: [-0.18, 0, 0] }); for (const s of [-1, 1]) { b.add(extr(poly([[150, 30], [175, 30], [240, 220], [215, 460], [150, 740], [130, 740], [180, 440], [200, 220]].map(([x, y]) => [x * s, y])), 14, 5), a, { p: [0, 520, -172], r: [-0.18, 0, 0] }); b.add(cbox(80, 34, 260, 12), lt, { p: [s * 300, 690, -20] }); b.add(cbox(40, 230, 60, 8), m, { p: [s * 300, 560, -20] }); } b.add(extr(rrect(270, 150, 50), 70, 22, 6), a, { p: [0, 1180, -300], r: [-0.18, 0, 0] }); b.add(new THREE.CylinderGeometry(32, 32, 320, 20), m, { p: [0, 270, 0] }); for (let i = 0; i < 5; i++) { const t = i * 1.2566; b.add(cbox(330, 34, 56, 10), m, { p: [Math.cos(t) * 165, 110, Math.sin(t) * 165], r: [0, -t, -0.1] }); b.add(new THREE.SphereGeometry(36, 14, 10), lt, { p: [Math.cos(t) * 320, 38, Math.sin(t) * 320] }); } });
+}
+export function hexPanels(B, p, r = 105) { const c = [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [2.5, 1], [3.5, 1], [3, 0], [4, 2], [3, 2], [-0.5, 1]]; const pts = [...Array(6)].map((_, i) => [Math.cos(i * Math.PI / 3 + Math.PI / 6) * r, Math.sin(i * Math.PI / 3 + Math.PI / 6) * r]); c.forEach(([x, y], i) => { const X = p[0] + x * r * 1.82, Y = p[1] + y * r * 1.58; B.add(extr(poly(pts), 9, 3), ledMat('room', 'strip', { gain: 1.35 }), { p: [X, Y, p[2]], led: i / 11 }); haze(B, r * 5, r * 5, [X, Y, p[2] - 1.5], [0, 0, 0], 0.13, i / 11); }); }
+export function poster(B, p, w, h, lines, bg, fg, r = [0, 0, 0]) {
+  const t = once('ps' + lines.join() + bg, () => { const [c, x] = canvas(512, Math.round(512 * h / w)), H = c.height; const g = x.createLinearGradient(0, 0, 512, H); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]); x.fillStyle = g; x.fillRect(0, 0, 512, H); const q = rng(lines[0].length * 9); x.strokeStyle = fg; x.fillStyle = fg; for (let i = 0; i < 9; i++) { x.globalAlpha = 0.12 + q() * 0.4; x.lineWidth = 2 + q() * 16; x.beginPath(); x.arc(256, H * 0.4, 30 + i * 26, q() * 6, q() * 6 + 2.4); x.stroke(); } x.globalAlpha = 1; x.textAlign = 'center'; x.font = '700 74px "Chakra Petch"'; lines.forEach((l, i) => x.fillText(l, 256, H * 0.8 + i * 76)); const T = tex(c); return new THREE.MeshStandardMaterial({ map: T, roughness: 0.6 }); });
+  B.at(p, r, (b) => { b.add(cbox(w + 24, h + 24, 14, 3), matt('#0e0f11', 0.5)); b.add(plane(w, h), t, { p: [0, 0, 7.6] }); });
+}
+export function shelf(B, p, w, kind = 'walnut', seed = 5) {
+  const r = rng(seed); B.add(cbox(w, 26, 210, 4), deskWood(kind), { p }); B.add(cbox(w - 20, 5, 6, 1), ledMat('room'), { p: [p[0], p[1] - 16, p[2] + 60], led: 'x' }); haze(B, w * 1.5, 620, [p[0], p[1] - 210, p[2] - 104], [0, 0, 0], 0.3);
+  const cols = ['#c9463d', '#e0a93b', '#3f7fa8', '#5e8f63', '#d8d4cb', '#6b5aa0', '#2c3440']; let x = p[0] - w / 2 + 40; const e = p[0] + w / 2 - 40;
+  while (x < e) { const k = r(); if (k < 0.55) { const n = 3 + r() * 5 | 0; for (let i = 0; i < n && x < e; i++) { const t = 18 + r() * 22, h = 150 + r() * 80; B.add(cbox(t, h, 130, 2), matt(cols[r() * 7 | 0], 0.7), { p: [x + t / 2, p[1] + 13 + h / 2, p[2]] }); x += t + 1; } x += 24; } else if (k < 0.72 && x + 110 < e) { plant(B, [x + 55, p[1] + 13, p[2]], 0.55, 9 + x | 0); x += 130; } else if (x + 100 < e) { B.at([x + 48, p[1] + 13, p[2]], [0, 0.2, 0], (b) => { const m = plastic(cols[r() * 7 | 0], 0.45), w2 = plastic('#e8eaed', 0.45); b.add(cbox(80, 10, 80, 3), dark(), { p: [0, 5, 0] }); for (const s of [-1, 1]) { b.add(cbox(20, 60, 24, 4), w2, { p: [s * 13, 40, 0] }); b.add(cbox(15, 54, 18, 4), m, { p: [s * 36, 96, 0], r: [0, 0, s * 0.2] }); } b.add(cbox(52, 52, 32, 8), m, { p: [0, 96, 0] }); b.add(cbox(28, 26, 28, 7), w2, { p: [0, 136, 0] }); b.add(cbox(20, 5, 3, 1), ledMat('room'), { p: [0, 138, 14], led: 0.3 }); }); x += 116; } else break; }
+}
+export { label, chrome, glow, brush, gloss, paint, plastic, metal, wood, dark, rubber, unitBox, tube, Builder, cbox, disc, extr, poly, rrect, plane, revolve, rng };
