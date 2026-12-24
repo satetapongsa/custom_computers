@@ -59,3 +59,26 @@ dl{display:grid;grid-template-columns:92px 1fr;gap:9px 12px}dt{color:var(--mu)}d
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .parts{display:grid;gap:2px;margin:0 -10px}.parts h3{font:600 13px/1.3 var(--head);color:var(--mu);padding:12px 10px 4px}.parts h3:first-child{padding-top:0}.parts button{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:8px;min-height:44px}.parts button:hover{background:var(--s2)}.parts span{color:var(--mu);font-size:13px}.parts b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.parts i{width:22px;height:22px;border-radius:6px;border:1px solid #4a4f5b}
 .lnk{min-height:32px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--mu);background:#0b0c0f}.lnk:hover{color:var(--tx)}.lnk:disabled{opacity:.4;cursor:default}
+
+/* โหมดใช้คีย์บอร์ด */
+.typing-on .rail, .typing-on .panel, .typing-on .dock, .typing-on .head { display: none !important; }
+.typing[hidden] { display: none; }
+.typebar { position: fixed; bottom: 14px; left: 0; right: 0; width: max-content; margin: 0 auto; z-index: 8; display: flex; align-items: center; gap: 6px; padding: 6px; max-width: calc(100vw - 20px); border-radius: 12px; background: rgba(12, 14, 18, .9); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+.typebar label { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 6px 0 10px; font-size: 13px; color: #a9b0bd; white-space: nowrap; }
+.typebar select, .typebar button { height: 40px; min-width: 44px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 14px; color: #eef0f4; background: #1d2129; border: 0; white-space: nowrap; flex: none; cursor: pointer; }
+.typebar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.typebar button:hover, .typebar select:hover { background: #2a2f3a; }
+.typebar .x2 { background: #f0f2f5; color: #14161a; font-weight: 600; }
+.typebar .x2:hover { background: #fff; }
+.typebar select { width: auto; }
+.typebar input { width: 92px; }
+.typebar :focus-visible { outline: 2px solid var(--live); outline-offset: 1px; }
+.typebox { position: fixed; left: 50%; bottom: 0; width: 2px; height: 2px; opacity: 0; border: 0; padding: 0; resize: none; pointer-events: none; font-size: 16px; }
+.tip { position: fixed; top: 36vh; left: 50%; transform: translateX(-50%); margin: 0; padding: 0 16px; width: max-content; max-width: 92vw; text-align: center; font-size: 14px; color: #e6e9ef; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.brush #view { cursor: crosshair; }
+.btn.go { background: #f0f2f5; color: #14161a; font-weight: 600; }
+.btn.go:hover { background: #fff; }
+.parts.snd button { display: grid; grid-template-columns: 104px 1fr; gap: 10px; }
+.parts.snd small { color: #98a0ae; font-size: 13px; text-align: left; }
+.parts.snd [aria-pressed=true] { background: #252a34; box-shadow: inset 3px 0 0 var(--live); }
+@media (max-width: 860px) { .typebar { gap: 4px; flex-wrap: wrap; justify-content: center; width: auto; margin: 0 10px; bottom: 8px; } .typebar input { width: 76px; } .tip { top: 55vh; } .fps { top: 14px; } .typebar label span { display: none; } .typebar label { padding: 0 2px; } .hb .key b { display: none; } }

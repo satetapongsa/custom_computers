@@ -2,20 +2,24 @@ import '@fontsource/chakra-petch/thai-600.css'; import '@fontsource/chakra-petch
 import '@fontsource/ibm-plex-sans-thai/thai-400.css'; import '@fontsource/ibm-plex-sans-thai/thai-500.css'; import '@fontsource/ibm-plex-sans-thai/thai-600.css'; import '@fontsource/ibm-plex-sans-thai/latin-400.css'; import '@fontsource/ibm-plex-sans-thai/latin-500.css'; import '@fontsource/ibm-plex-sans-thai/latin-600.css';
 import './style.css';
 import * as THREE from 'three';
-import { createElement as icon, PcCase, Cpu, CircuitBoard, MemoryStick, Gpu, Droplets, Fan, PlugZap, HardDrive, Cable, Lightbulb, Image as Img, Power, RotateCw, Expand, PanelRightOpen, Camera, Share2, Shuffle, ListChecks, Sparkles, Wrench, Monitor, Mouse, RectangleHorizontal, Table2, X, ChevronDown } from 'lucide';
+import { createElement as icon, PcCase, Cpu, CircuitBoard, MemoryStick, Gpu, Droplets, Fan, PlugZap, HardDrive, Cable, Lightbulb, Image as Img, Power, RotateCw, Expand, PanelRightOpen, Camera, Share2, Shuffle, ListChecks, Sparkles, Wrench, Monitor, Mouse, Keyboard, RectangleHorizontal, Table2, X, ChevronDown } from 'lucide';
 import { Engine } from './core/engine.js';
 import { PC } from './parts/pc.js';
 import { Setup } from './parts/setup.js';
+import { LIFT } from './parts/keyboard.js';
 import { setZone, sampleZone } from './core/led.js';
 import { setLcd } from './core/lcd.js';
 import { load, save, fix, encode, power, PRESETS, applyPreset, randomBuild, ZONE_IDS } from './state.js';
 import { CATS, GROUPS, PANELS, summary } from './ui/panels.js';
+import { Typing } from './ui/typing.js';
+import { KeySound, voiceOf } from './core/keysound.js';
+import { kbSpec } from './parts/kb-layout.js';
 import { h } from './ui/dom.js';
 
 const $ = (s) => document.querySelector(s), ic = (i, z = 20) => icon(i, { width: z, height: z, 'stroke-width': 1.7, 'aria-hidden': 'true' });
-const ICONS = { custom: Wrench, monitor: Monitor, mouse: Mouse, pad: RectangleHorizontal, desk: Table2, case: PcCase, cpu: Cpu, board: CircuitBoard, ram: MemoryStick, gpu: Gpu, cooler: Droplets, fans: Fan, psu: PlugZap, ssd: HardDrive, cables: Cable, rgb: Lightbulb, scene: Img };
-const ON_DESK = ['monitor', 'mouse', 'pad', 'desk'];
-let S = load(), cat = 'custom', panelOpen = true, sceneKey = '', deskKey = '', img = { scene: null, lcd: null, screen: null }, panelsOff = false, engine, pc, setup;
+const ICONS = { custom: Wrench, monitor: Monitor, keyboard: Keyboard, mouse: Mouse, pad: RectangleHorizontal, desk: Table2, case: PcCase, cpu: Cpu, board: CircuitBoard, ram: MemoryStick, gpu: Gpu, cooler: Droplets, fans: Fan, psu: PlugZap, ssd: HardDrive, cables: Cable, rgb: Lightbulb, scene: Img };
+const ON_DESK = ['monitor', 'keyboard', 'mouse', 'pad', 'desk'];
+let S = load(), cat = 'custom', panelOpen = true, sceneKey = '', deskKey = '', img = { scene: null, lcd: null, screen: null }, panelsOff = false, brush = null, typing = null, engine, pc, setup; const sound = new KeySound();
 if (S.scene.id === 'photo') S.scene.id = 'studio';
 /* รับชุดจากลิงก์แชร์แล้วล้างออกจากที่อยู่เว็บ เพื่อให้โหลดซ้ำแล้วได้ชุดที่แก้ล่าสุด */
 if (location.hash.startsWith('#b=')) { save(S); history.replaceState(null, '', location.pathname + location.search); }
@@ -31,12 +35,12 @@ async function sync(prev, opt = {}) {
       if (engine.qn !== S.view.quality) engine.setQuality(S.view.quality); if (engine.cap !== S.view.fps) engine.setFps(S.view.fps);
       const k = JSON.stringify([S.scene.id, S.setup.on, S.scene.id === 'color' && S.scene.color, S.scene.id === 'photo' && img.scene?.width + '' + (img.n || 0)]), first = !sceneKey, move = k !== sceneKey, fade = move && !(S.scene.id === 'color' && sceneKey.includes('"color",' + S.setup.on));
       if (fade) { $('#fade').className = 'on'; await new Promise((r) => setTimeout(r, first ? 0 : 180)); }
-      const cs = pc.P?.case.id, u = S.setup, dk = JSON.stringify([u.on, u.spot, u.count, u.monitor, u.desk, u.deskW, u.padSize]), onNow = !!setup.L; pc.vertical = S.gpu.mount === 'vertical'; pc.update(S); setup.update(S, { info: summary(S, true), img: img.screen, n: img.n || 0 }); setup.clear(!!pc.explodeTo);
+      const cs = pc.P?.case.id, u = S.setup, dk = JSON.stringify([u.on, u.spot, u.count, u.monitor, u.desk, u.deskW, u.padSize, S.kb.on, S.kb.id, S.kb.layout, S.kb.rest]), onNow = !!setup.L; pc.vertical = S.gpu.mount === 'vertical'; pc.update(S); setup.update(S, { info: summary(S, true), img: img.screen, n: img.n || 0 }); setup.clear(!!pc.explodeTo);
       if (move) { engine.setScene(S.scene.id, { color: S.scene.color, image: img.scene, setup: u.on }); sceneKey = k; } else engine.placeScene();
-      if (!first) { if (onNow !== u.on) engine.view(u.on ? 'all' : 'hero'); else if (dk !== deskKey && panelOpen && ON_DESK.includes(cat)) engine.focus(cat); else if (engine.shown === 'all' && (dk !== deskKey || cs !== pc.P.case.id)) engine.view('all'); else if (cs !== pc.P.case.id) engine.view('hero'); } deskKey = dk; visible();
+      if (typing?.on) { if (dk !== deskKey) engine.poseTyping(true); } else if (!first) { if (onNow !== u.on) engine.view(u.on ? 'all' : 'hero'); else if (dk !== deskKey && panelOpen && ON_DESK.includes(cat)) engine.focus(cat); else if (engine.shown === 'all' && (dk !== deskKey || cs !== pc.P.case.id)) engine.view('all'); else if (cs !== pc.P.case.id) engine.view('hero'); } deskKey = dk; visible();
       if (fade) { await wait(); $('#fade').className = ''; }
     }
-    engine.setLook(S.scene.expo, S.scene.bloom);
+    engine.setLook(S.scene.expo, S.scene.bloom); sound.setVol(S.kb.vol); sound.setVoice(voiceOf(kbSpec(S), S.kb.sound));
   } finally { busy = false; }
   if (again) { const o = again; again = null; sync(null, o); }
 }
@@ -53,11 +57,20 @@ const rail = h('nav', { class: 'rail', 'aria-label': 'หมวดชิ้น�
 body.addEventListener('change', (e) => { if (e.target.type === 'color') setTimeout(() => { e.target.blur(); draw(); }, 90); });
 let drawnCat = '';
 function draw() {
-  const top = body.querySelector('.items')?.scrollTop || 0, bt = body.scrollTop, same = drawnCat === cat; title.textContent = CATS.find((c) => c[0] === cat)[1]; body.replaceChildren(...PANELS[cat](S, set, draw, { image: pickImage, open: (k) => { if (k !== cat) openCat(k); } }).flat().filter(Boolean));
-  const it = body.querySelector('.items'); if (same) { body.scrollTop = bt; if (it) it.scrollTop = top; } else { body.scrollTop = 0; if (it) { const s = it.querySelector('[aria-selected=true]'); if (s) it.scrollTop = Math.max(0, s.offsetTop - it.offsetTop - 60); } } drawnCat = cat;
+  const top = body.querySelector('.items')?.scrollTop || 0, bt = body.scrollTop, tab = () => cat + (body.querySelector('[role=tab][aria-selected=true]')?.textContent || ''); title.textContent = CATS.find((c) => c[0] === cat)[1]; body.replaceChildren(...PANELS[cat](S, set, draw, { image: pickImage, open: (k) => { if (k !== cat) openCat(k); }, type: () => typeMode(true), painting: () => brush !== null, brush: (v) => { brush = v; document.body.classList.toggle('brush', v !== null); }, bare, demo: () => setTimeout(() => sound.demo(typing.demoKeys()), 0) }).flat().filter(Boolean));
+  const it = body.querySelector('.items'), same = drawnCat === tab(); if (same) { body.scrollTop = bt; if (it) it.scrollTop = top; } else { body.scrollTop = 0; if (it) { const s = it.querySelector('[aria-selected=true]'); if (s) it.scrollTop = Math.max(0, s.offsetTop - it.offsetTop - 60); } } drawnCat = tab();
   rail.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(panelOpen && b.dataset.k === cat)));
 }
+/* ยกคีย์แคปขึ้นให้เห็นสวิตช์ */
+function bare(v) { setup.bare = v; if (setup.rig) setup.rig.liftTo = v ? LIFT : 0; }
+let powered = false;
+/* โหมดใช้คีย์บอร์ด ซ่อนเมนูทั้งหมดแล้วล็อกมุมมอง */
+async function typeMode(on) {
+  if (!typing || typing.on === on) return; if (on) { bare(false); brush = null; document.body.classList.remove('brush'); engine.spin = false; press(bSpin, false); if (pc.explodeTo) { pc.explodeTo = 0; press(bEx, false); setup.clear(false); } sound.start(); if (!S.setup.on || !S.kb.on) { set((d) => { d.setup.on = true; d.kb.on = true; }, 'keyboard'); while (!setup.L?.kb || busy) await new Promise((r) => setTimeout(r, 30)); } if (!pc.powerTo) { powered = true; bPw.click(); } document.body.classList.add('typing-on'); typing.open(); }
+  else { typing.close(); document.body.classList.remove('typing-on'); if (powered) { powered = false; } layout(); draw(); if (panelOpen && cat === 'keyboard') { engine.focus('keyboard'); bare(false); draw(); } else engine.view('all'); }
+}
 function openCat(k, move = true) {
+  if (k !== 'keyboard' || k !== cat) { bare(false); brush = null; document.body.classList.remove('brush'); }
   if (k === cat && panelOpen) panelOpen = false; else { panelOpen = true; cat = k; } document.body.classList.toggle('open', panelOpen); draw(); layout(); if (pc?.P) { visible(); if (move && pc.explodeTo === 0) engine[cat === 'custom' || !panelOpen ? 'view' : 'focus'](cat === 'custom' || !panelOpen ? 'all' : cat); }
 }
 const small = matchMedia('(max-width: 860px)');
@@ -80,7 +93,8 @@ const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); to
 function resetView() { engine.turn = null; pc.root.rotation.y = 0; ang.value = 0; angT.textContent = '0°'; }
 const head = h('div', { class: 'head' }, h('h1', {}, 'จัดคอม 3 มิติ'), h('div', { class: 'hb' },
   h('button', { type: 'button', class: 'main', onclick: () => { if (!(cat === 'custom' && panelOpen)) openCat('custom'); } }, ic(Wrench, 17), h('b', {}, 'คัสตอม')),
-  h('button', { type: 'button', onclick: () => modal('ชุดสำเร็จ', h('div', { class: 'presets' }, PRESETS.map((p) => h('button', { type: 'button', onclick: () => { dlg.close(); S = applyPreset(p, S.view, S.setup); save(S); resetView(); sync().then(() => engine.view('all')); draw(); meter(); } }, h('i', {}, p.sw.map((c) => h('b', { style: { background: c } }))), h('span', {}, p.name))))) }, ic(Sparkles, 17), h('span', {}, 'ชุดสำเร็จ')),
+  h('button', { type: 'button', class: 'key', title: 'ใช้คีย์บอร์ด', onclick: () => typeMode(true) }, ic(Keyboard, 18), h('b', {}, 'ใช้คีย์บอร์ด')),
+  h('button', { type: 'button', onclick: () => modal('ชุดสำเร็จ', h('div', { class: 'presets' }, PRESETS.map((p) => h('button', { type: 'button', onclick: () => { dlg.close(); S = applyPreset(p, S.view, S.setup, S.kb); save(S); resetView(); sync().then(() => engine.view('all')); draw(); meter(); } }, h('i', {}, p.sw.map((c) => h('b', { style: { background: c } }))), h('span', {}, p.name))))) }, ic(Sparkles, 17), h('span', {}, 'ชุดสำเร็จ')),
   h('button', { type: 'button', onclick: () => { S = randomBuild(S); save(S); sync(); draw(); meter(); } }, ic(Shuffle, 17), h('span', {}, 'สุ่ม')),
   h('button', { type: 'button', onclick: () => { const l = summary(S), p = power(S); modal('สรุปสเปก', h('dl', {}, l.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), h('p', { class: `hint ${p.ok ? '' : 'bad'}` }, p.ok ? `กินไฟราว ${p.load} วัตต์ เพาเวอร์ ${S.psu.watt} วัตต์พอเหลือ` : `กินไฟราว ${p.load} วัตต์ ควรใช้เพาเวอร์ ${p.rec} วัตต์ขึ้นไป`), h('button', { type: 'button', class: 'btn', onclick: () => copy(l.map((x) => x.join(': ')).join('\n'), 'คัดลอกสเปกแล้ว') }, 'คัดลอกรายการ')); } }, ic(ListChecks, 17), h('span', {}, 'สรุป')),
   h('button', { type: 'button', onclick: () => copy(`${location.origin}${location.pathname}#b=${encode(S)}`, 'คัดลอกลิงก์แล้ว') }, ic(Share2, 17), h('span', {}, 'แชร์'))), meterEl);
@@ -95,11 +109,13 @@ async function start() {
   await Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 40px "Chakra Petch"`, 'Aก')).concat(document.fonts.load('600 20px "IBM Plex Sans Thai"', 'Aก')));
   $('#ui').append(rail, panel, head, dock, toastBox, dlg, live, fps); document.body.classList.toggle('open', panelOpen);
   try { pc = new PC(); setup = new Setup(); engine = new Engine($('#view'), pc, setup, () => S); } catch (e) { console.error(e); $('#fade').className = 'on err'; $('#fade').firstChild.textContent = 'เบราว์เซอร์นี้เปิดภาพสามมิติไม่ได้ ลองเปิดการเร่งด้วยการ์ดจอในตั้งค่า'; return; }
+  typing = new Typing({ engine, setup, sound, get: () => S, set, exit: () => typeMode(false), icons: { x: ic(X, 16) } }); $('#ui').append(typing.el);
   if (small.matches) panelOpen = false; document.body.classList.toggle('open', panelOpen);
   draw(); meter(); layout(); await sync(); engine.view('all'); small.addEventListener('change', layout); addEventListener('resize', layout);
   const c = new THREE.Color(); let n = 0; const dial = () => { const d = Math.round(((pc.root.rotation.y * 180 / Math.PI) % 360 + 360) % 360); ang.value = d; angT.textContent = `${d}°`; }; engine.onTurn = dial; engine.onTick.push((t) => { if (engine.spin) dial(); if (n++ % 8 === 0) { sampleZone('fans', 120, 220, c); const m = Math.max(c.r, c.g, c.b, 0.001); if (pc.power > 0.3) document.documentElement.style.setProperty('--live', `rgb(${c.r / m * 255 | 0} ${c.g / m * 255 | 0} ${c.b / m * 255 | 0})`); fps.textContent = `${Math.round(engine.fps)} FPS · ${Math.round(engine.w * engine.pr)}×${Math.round(engine.h * engine.pr)}`; } });
   // คลิกชิ้นส่วนเพื่อเปิดหมวดนั้น
-  let dn = null; const el = $('#view'); el.addEventListener('pointerdown', (e) => { dn = [e.clientX, e.clientY, performance.now()]; }); el.addEventListener('pointerup', (e) => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5 || performance.now() - dn[2] > 350) return; const p = engine.pick(e.clientX, e.clientY); if (p && PANELS[p] && !(p === cat && panelOpen)) openCat(p, false); });
-  if (import.meta.env.DEV) window.__pc = { engine, pc, setup, get S() { return S; }, set, sync, open: openCat, load: (x) => { S = x; return sync(); }, preset: async (i) => { S = applyPreset(PRESETS[i], S.view, S.setup); resetView(); await sync(); draw(); meter(); } };
+  let dn = null; const el = $('#view'); const free = (e) => { const f = held.get(e.pointerId); if (f) { held.delete(e.pointerId); f(); } }, held = new Map(); addEventListener('pointerup', free); addEventListener('pointercancel', free);
+  el.addEventListener('pointerdown', (e) => { if (typing.on) { e.preventDefault(); const k = engine.pickKey(e.clientX, e.clientY); if (k) { typing.tap(k, e.pointerId); held.set(e.pointerId, typing.tapUp); } else typing.box.focus({ preventScroll: true }); return; } dn = [e.clientX, e.clientY, performance.now()]; }); el.addEventListener('pointerup', (e) => { if (typing.on) return; if (brush && dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 6) { const k = engine.pickKey(e.clientX, e.clientY); if (k) { set((d) => { if (d.kb.paint[k.code] === brush) delete d.kb.paint[k.code]; else d.kb.paint[k.code] = brush; }); return; } } if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5 || performance.now() - dn[2] > 350) return; const p = engine.pick(e.clientX, e.clientY); if (p && PANELS[p] && !(p === cat && panelOpen)) openCat(p, false); });
+  if (import.meta.env.DEV) window.__pc = { engine, pc, setup, sound, typing, typeMode, get S() { return S; }, set, sync, open: openCat, load: (x) => { S = x; return sync(); }, preset: async (i) => { S = applyPreset(PRESETS[i], S.view, S.setup, S.kb); resetView(); await sync(); draw(); meter(); } };
 }
 start();

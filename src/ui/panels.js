@@ -1,14 +1,15 @@
-import { CPUS, GPU_CHIPS, GPU_COMBOS, cardsFor, BOARDS, BOARD_STYLES, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, MONITORS, SCREENS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, byId } from '../data/index.js';
+import { CPUS, GPU_CHIPS, GPU_COMBOS, cardsFor, BOARDS, BOARD_STYLES, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, MONITORS, SCREENS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, KEYBOARDS, KEYCAPS, SWITCHES, PLATES, LAYOUTS, PROFILES, LEGENDS, SOUNDS, byId } from '../data/index.js';
 import { radFits } from '../parts/layout.js';
 import { MODES, ZONES } from '../core/led.js';
 import { LCD_MODES } from '../core/lcd.js';
 import { SCENES } from '../scenes/index.js';
-import { power, TINTS } from '../state.js';
+import { power, TINTS, REACTS, RESTS, WIRES, SHINES } from '../state.js';
+import { kbSpec } from '../parts/kb-layout.js';
 import { caseHex } from '../parts/pc.js';
-import { deskNeed } from '../parts/setup-layout.js';
+import { deskNeed, kbNeed } from '../parts/setup-layout.js';
 import { h, seg, row, toggle, slider, color } from './dom.js';
 
-const mem = { brand: {}, q: {}, gpuTab: 'chip', zone: 'all' };
+const mem = { brand: {}, q: {}, gpuTab: 'chip', kbTab: 'kb', brush: '#ff5a7c', zone: 'all' };
 const mark = (sw) => h('span', { class: 'sw', style: { background: sw } });
 
 /* รายการสินค้าพร้อมค้นหาและกรองแบรนด์ */
@@ -41,32 +42,50 @@ const one = (label, name, val, orig, on) => row(label, h('div', { class: 'cols' 
 const deskOff = (s, set) => (s.setup.on ? null : card2(toggle('แสดงชุดโต๊ะคอม', false, () => set((d) => { d.setup.on = true; }))));
 const THEMES = [['ดำล้วน', '#17181b', '#2c2e34'], ['ขาวล้วน', '#eceef0', '#c9ccd2'], ['ดำแดง', '#17181b', '#c0202c'], ['กรมทอง', '#16233f', '#c99a3c'], ['ชมพูขาว', '#f2b6c8', '#ffffff'], ['ม่วงฟ้า', '#33205c', '#35c9ff'], ['เขียวทหาร', '#4a5240', '#d08a3a'], ['ฟ้าขาว', '#9ccbe6', '#ffffff']];
 
-export const GROUPS = [['', ['custom']], ['ในเครื่อง', ['case', 'cpu', 'board', 'ram', 'gpu', 'cooler', 'fans', 'psu', 'ssd', 'cables']], ['บนโต๊ะ', ['monitor', 'mouse', 'pad', 'desk']], ['บรรยากาศ', ['rgb', 'scene']]];
+export const GROUPS = [['', ['custom']], ['ในเครื่อง', ['case', 'cpu', 'board', 'ram', 'gpu', 'cooler', 'fans', 'psu', 'ssd', 'cables']], ['บนโต๊ะ', ['monitor', 'keyboard', 'mouse', 'pad', 'desk']], ['บรรยากาศ', ['rgb', 'scene']]];
 export const CATS = [
-  ['custom', 'คัสตอม'], ['monitor', 'จอคอม'], ['mouse', 'เมาส์'], ['pad', 'แผ่นรอง'], ['desk', 'โต๊ะ'],
+  ['custom', 'คัสตอม'], ['monitor', 'จอคอม'], ['keyboard', 'คีย์บอร์ด'], ['mouse', 'เมาส์'], ['pad', 'แผ่นรอง'], ['desk', 'โต๊ะ'],
   ['case', 'เคส'], ['cpu', 'ซีพียู'], ['board', 'เมนบอร์ด'], ['ram', 'แรม'], ['gpu', 'การ์ดจอ'], ['cooler', 'ระบายร้อน'], ['fans', 'พัดลม'], ['psu', 'เพาเวอร์'], ['ssd', 'เอสเอสดี'], ['cables', 'สายไฟ'], ['rgb', 'ไฟ RGB'], ['scene', 'ฉากหลัง'],
 ];
 export const PANELS = {
   /* ศูนย์รวม: เห็นทุกชิ้นในหน้าเดียว กดเพื่อเปลี่ยนรุ่นหรือแต่งสี */
   custom(s, set, redraw, act) {
-    const L = Object.fromEntries(summary(s)), u = s.setup, mo = byId(MONITORS, u.monitor), ms = byId(MICE, u.mouse), pd = byId(PADS, u.pad), dk = byId(DESKS, u.desk), hex = { case: caseHex(s), cables: s.cables.a, monitor: u.monColor || mo.body, mouse: u.mouseColor || ms.body, pad: u.padA || pd.a, desk: u.top === 'custom' ? u.topHex : TOPS.find((t) => t[0] === (u.top || dk.top))[2] }; void redraw;
+    const L = Object.fromEntries(summary(s)), u = s.setup, mo = byId(MONITORS, u.monitor), ms = byId(MICE, u.mouse), pd = byId(PADS, u.pad), dk = byId(DESKS, u.desk), sp = kbSpec(s), hex = { keyboard: sp.c.base, case: caseHex(s), cables: s.cables.a, monitor: u.monColor || mo.body, mouse: u.mouseColor || ms.body, pad: u.padA || pd.a, desk: u.top === 'custom' ? u.topHex : TOPS.find((t) => t[0] === (u.top || dk.top))[2] }; void redraw;
     const nm = { cables: { stock: 'สายเดิม', sleeved: 'สายถัก', strimer: 'แผ่นไฟ' }[s.cables.type] }, item = (k, t, v) => h('button', { type: 'button', onclick: () => act.open(k) }, h('span', {}, t), h('b', {}, v), h('i', { style: { background: hex[k] || (stock[k] ? tones(s, k)[0] : '#3a3e49') } }));
     const all = (f) => set((d) => f(d));
     return [h('p', { class: 'hint' }, 'กดชิ้นที่อยากเปลี่ยน หรือคลิกที่ตัวโมเดลได้เลย'),
       card2(h('span', { class: 'lb' }, 'ย้อมสีทั้งเครื่อง'), h('div', { class: 'pairs' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(TINTS.every((k) => s.tint[k]?.a === a && s.tint[k]?.b === b)), style: { background: `linear-gradient(90deg, ${a} 62%, ${b} 62%)` }, onclick: () => all((d) => { for (const k of TINTS) d.tint[k] = { a, b }; d.case.color = 'custom'; d.case.hex = a; d.cables.a = a; d.cables.b = b; }) }))),
         h('button', { type: 'button', class: 'lnk', disabled: !Object.keys(s.tint).length, onclick: () => all((d) => { d.tint = {}; if (d.case.color === 'custom') d.case.color = byId(CASES, d.case.id).colors[0]; }) }, 'คืนสีเดิมทุกชิ้น')),
       h('div', { class: 'parts' }, h('h3', {}, 'ในเครื่อง'), item('case', 'เคส', L['เคส']), item('cpu', 'ซีพียู', L['ซีพียู']), item('board', 'เมนบอร์ด', L['เมนบอร์ด']), item('ram', 'แรม', L['แรม']), item('gpu', 'การ์ดจอ', L['การ์ดจอ']), item('cooler', 'ระบายร้อน', L['ระบายร้อน']), item('fans', 'พัดลม', L['พัดลม']), item('psu', 'เพาเวอร์', L['เพาเวอร์']), item('ssd', 'เอสเอสดี', L['เอสเอสดี']), item('cables', 'สายไฟ', nm.cables),
-        h('h3', {}, 'บนโต๊ะ'), item('monitor', 'จอคอม', `${mo.brand} ${mo.name}${u.count === 2 ? ' × 2' : ''}`), item('mouse', 'เมาส์', `${ms.brand} ${ms.name}`), item('pad', 'แผ่นรอง', `${pd.brand} ${pd.name}`), item('desk', 'โต๊ะ', `${dk.brand} ${dk.name}`)),
+        h('h3', {}, 'บนโต๊ะ'), item('monitor', 'จอคอม', `${mo.brand} ${mo.name}${u.count === 2 ? ' × 2' : ''}`), item('keyboard', 'คีย์บอร์ด', s.kb.on ? `${sp.k.brand} ${sp.k.name}` : 'ไม่ได้วาง'), item('mouse', 'เมาส์', `${ms.brand} ${ms.name}`), item('pad', 'แผ่นรอง', `${pd.brand} ${pd.name}`), item('desk', 'โต๊ะ', `${dk.brand} ${dk.name}`)),
       card2(toggle('แสดงชุดโต๊ะคอม', u.on, (v) => set((d) => { d.setup.on = v; })))];
   },
   monitor(s, set, redraw, act) {
     const u = s.setup, m = byId(MONITORS, u.monitor), c = byId(CASES, s.case.id), k = byId(DESKS, u.desk), max = k.widths.at(-1); void redraw;
-    return [sel(m), deskOff(s, set), card2(row('จำนวน', seg([[1, 'จอเดียว'], [2, 'สองจอ', deskNeed(m, 2, 'floor', c) > max]], u.count, (v) => set((d) => { d.setup.count = v; }, 'count'), 'จำนวนจอ')), row('ขาตั้ง', seg([['stock', 'ขาเดิม'], ['arm', 'แขนจับจอ']], u.stand, (v) => set((d) => { d.setup.stand = v; }), 'ขาตั้ง')),
-      row('ภาพบนจอ', h('select', { 'aria-label': 'ภาพบนจอ', onchange: (e) => { if (e.target.value === 'image') act.image('screen'); else set((d) => { d.setup.screen = e.target.value; }); } }, SCREENS.map(([v, t]) => h('option', { value: v, selected: v === u.screen }, t)))), u.screen === 'image' ? h('button', { type: 'button', class: 'btn', onclick: () => act.image('screen') }, 'เลือกรูปขึ้นจอ') : null, one('แต่งสีเอง', 'ตัวจอ', u.monColor, m.body, (v) => set((d) => { d.setup.monColor = v; }))),
-    list('monitor', MONITORS, m.id, (x) => set((d) => { d.setup.monitor = x.id; }, 'monitor'), { note: (x) => (deskNeed(x, 1, u.spot, c) > max && u.spot !== 'floor' ? 'จะย้ายเครื่องลงพื้นให้' : '') })];
+    return [sel(m), deskOff(s, set), card2(row('จำนวน', seg([[1, 'จอเดียว'], [2, 'สองจอ', deskNeed(m, 2, 'floor', c, kbNeed(s)) > max]], u.count, (v) => set((d) => { d.setup.count = v; }, 'count'), 'จำนวนจอ')), row('ขาตั้ง', seg([['stock', 'ขาเดิม'], ['arm', 'แขนจับจอ']], u.stand, (v) => set((d) => { d.setup.stand = v; }), 'ขาตั้ง')),
+      row('ภาพบนจอ', h('select', { 'aria-label': 'ภาพบนจอ', onchange: (e) => { if (e.target.value === 'image') act.image('screen'); else set((d) => { d.setup.screen = e.target.value; }); } }, SCREENS.map(([v, t]) => h('option', { value: v, selected: v === u.screen }, t)))), u.screen === 'image' ? h('button', { type: 'button', class: 'btn', onclick: () => act.image('screen') }, 'เลือกรูปขึ้นจอ') : null, one('แต่งสีเอง', 'ตัวจอ', u.monColor, m.body, (v) => set((d) => { d.setup.monColor = v; })), toggle('โคมแขวนบนจอ', u.bar, (v) => set((d) => { d.setup.bar = v; })), toggle('ไฟฟุ้งหลังจอ', u.halo, (v) => set((d) => { d.setup.halo = v; }))),
+    list('monitor', MONITORS, m.id, (x) => set((d) => { d.setup.monitor = x.id; }, 'monitor'), { note: (x) => (deskNeed(x, 1, u.spot, c, kbNeed(s)) > max && u.spot !== 'floor' ? 'จะย้ายเครื่องลงพื้นให้' : '') })];
+  },
+  keyboard(s, set, redraw, act) {
+    const q = s.kb, sp = kbSpec(s), tab = mem.kbTab, put = (k) => (v) => set((d) => { d.kb[k] = v; }), pickOf = (label, opts, cur, k) => row(label, h('select', { 'aria-label': label, onchange: (e) => put(k)(e.target.value) }, opts.map(([v, t]) => h('option', { value: v, selected: v === cur }, t)))), sw = (a, b) => h('span', { class: 'sw2', style: { background: a, '--ac': b } });
+    const back = (keys) => (keys.some((k) => q[k]) ? h('button', { type: 'button', class: 'lnk', onclick: () => set((d) => { for (const k of keys) d.kb[k] = ''; }) }, 'ของเดิม') : null), out = [h('div', { class: 'now' }, h('small', {}, sp.k.brand), h('b', {}, sp.k.name), h('span', {}, `${LAYOUTS[sp.layout].name} · ${sp.sw.name} · ${sp.capset.name}`))];
+    if (!s.setup.on) out.push(deskOff(s, set)); if (!q.on) return [...out, card2(toggle('วางคีย์บอร์ดบนโต๊ะ', false, put('on')))];
+    out.push(h('button', { type: 'button', class: 'btn go', onclick: act.type }, 'ใช้คีย์บอร์ดนี้พิมพ์จริง'), h('div', { class: 'tabs', role: 'tablist' }, [['kb', 'รุ่น'], ['caps', 'คีย์แคป'], ['sw', 'สวิตช์'], ['snd', 'เสียง']].map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), onclick: () => { mem.kbTab = k; act.brush(null); act.bare(k === 'sw'); redraw(); } }, t))));
+    if (tab === 'kb') out.push(card2(row('ขนาด', seg(['60', '65', '75', 'tkl', '96', 'full'].map((k) => [k, LAYOUTS[k].name.replace(/[^\d]/g, '') + '%']), sp.layout, put('layout'), 'ขนาดคีย์บอร์ด')),
+      row('แต่งสีเอง', h('div', { class: 'cols' }, color('ตัวเคส', sp.body, put('body')), color('ลายตัด', sp.accent, put('accent')), back(['body', 'accent']))), row('สาย', seg(WIRES, sp.wire, put('wire'), 'สาย')), sp.wire !== 'none' ? row('สีสาย', h('div', { class: 'cols' }, color('สีสาย', sp.wireHex, put('wireHex')), back(['wireHex']))) : null, row('รองข้อมือ', seg(RESTS, q.rest, put('rest'), 'ที่รองข้อมือ')), toggle('วางคีย์บอร์ดบนโต๊ะ', true, put('on'))),
+    list('keyboard', KEYBOARDS, sp.k.id, (x) => set((d) => { Object.assign(d.kb, { id: x.id, layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', shine: '', sw: '', plate: '', body: '', accent: '', wire: '', wireHex: '', paint: {} }); }, 'keyboard'), { swatch: (x) => sw(x.body, byId(KEYCAPS, x.caps).base) }));
+    if (tab === 'caps') {
+      const painted = Object.keys(q.paint).length; out.push(card2(sp.low ? null : pickOf('ทรง', PROFILES.filter((p) => p[0] !== 'low'), sp.profile, 'profile'), pickOf('ตัวอักษร', LEGENDS, q.legend, 'legend'), sp.led ? row('แสงลอด', seg(SHINES, sp.shine || 'none', put('shine'), 'แสงลอดคีย์แคป')) : null,
+        row('แต่งสีเอง', h('div', { class: 'cols' }, color('ปุ่มหลัก', sp.c.base, put('a')), color('ปุ่มข้าง', sp.c.mod, put('m')), color('ปุ่มเน้น', sp.c.acc, put('c')), color('ตัวอักษร', sp.c.leg, put('leg')), back(['a', 'm', 'c', 'leg']))),
+        row('ทีละปุ่ม', h('div', { class: 'cols' }, color('สีพู่กัน', mem.brush, (v) => { mem.brush = v; if (act.painting()) act.brush(v); }), h('button', { type: 'button', class: 'lnk', 'aria-pressed': String(act.painting()), onclick: () => { act.brush(act.painting() ? null : mem.brush); redraw(); } }, act.painting() ? 'หยุดระบาย' : 'เริ่มระบาย'), painted ? h('button', { type: 'button', class: 'lnk', onclick: () => set((d) => { d.kb.paint = {}; }) }, `ล้าง ${painted} ปุ่ม`) : null)), act.painting() ? h('p', { class: 'hint' }, 'คลิกปุ่มบนคีย์บอร์ดเพื่อลงสี คลิกซ้ำเพื่อเอาออก') : null),
+      list('caps', KEYCAPS, sp.capset.id, (x) => set((d) => { Object.assign(d.kb, { caps: x.id, profile: '', a: '', m: '', c: '', leg: '', shine: '' }); }), { swatch: (x) => sw(x.base, x.acc), sub: (x) => `ทรง${PROFILES.find((p) => p[0] === x.profile)[1]}${x.shine ? ' · แสงลอด' : ''}`, group: (x) => PROFILES.find((p) => p[0] === x.profile)[1] }));
+    }
+    if (tab === 'sw') out.push(card2(pickOf('เพลต', PLATES, sp.plate.id, 'plate'), h('p', { class: 'hint' }, 'ยกคีย์แคปขึ้นให้เห็นสวิตช์ เพลตและสวิตช์เปลี่ยนเสียงพิมพ์ด้วย')), list('switch', SWITCHES, sp.sw.id, (x) => { set((d) => { d.kb.sw = x.id; }); act.demo(); }, { swatch: (x) => sw(x.top, x.stem) }));
+    if (tab === 'snd') out.push(card2(slider('ความดัง', 0, 1, 0.05, q.vol, (v) => `${Math.round(v * 100)}%`, (v) => set((d) => { d.kb.vol = v; }, '', true)), row('ไฟตอนกด', seg(REACTS, q.react, put('react'), 'ไฟตอนกด'))), h('div', { class: 'parts snd' }, SOUNDS.map((x) => h('button', { type: 'button', 'aria-pressed': String(x.id === q.sound), onclick: () => { set((d) => { d.kb.sound = x.id; }); act.demo(); } }, h('b', {}, x.name), h('small', {}, x.desc)))));
+    return out;
   },
   mouse(s, set) {
-    const u = s.setup, m = byId(MICE, u.mouse); return [sel(m), deskOff(s, set), card2(one('แต่งสีเอง', 'ตัวเมาส์', u.mouseColor, m.body, (v) => set((d) => { d.setup.mouseColor = v; })), h('div', { class: 'cols' }, ['#1a1b1f', '#eceef0', '#f2b6c8', '#c0202c', '#1f6fe0', '#6b4fd0', '#39b98a', '#e0a93b'].map((v) => h('button', { type: 'button', class: 'dot', 'aria-label': v, 'aria-pressed': String(v === u.mouseColor), style: { background: v }, onclick: () => set((d) => { d.setup.mouseColor = v; }) })))), list('mouse', MICE, m.id, (x) => set((d) => { d.setup.mouse = x.id; }))];
+    const u = s.setup, m = byId(MICE, u.mouse); return [sel(m), deskOff(s, set), card2(one('แต่งสีเอง', 'ตัวเมาส์', u.mouseColor, m.body, (v) => set((d) => { d.setup.mouseColor = v; })), h('div', { class: 'cols' }, ['#1a1b1f', '#eceef0', '#f2b6c8', '#c0202c', '#1f6fe0', '#6b4fd0', '#39b98a', '#e0a93b'].map((v) => h('button', { type: 'button', class: 'dot', 'aria-label': v, 'aria-pressed': String(v === u.mouseColor), style: { background: v }, onclick: () => set((d) => { d.setup.mouseColor = v; }) }))), row('เทปกันลื่น', h('div', { class: 'cols' }, color('สีเทป', u.grip || '#26272b', (v) => set((d) => { d.setup.grip = v; })), u.grip ? h('button', { type: 'button', class: 'lnk', onclick: () => set((d) => { d.setup.grip = ''; }) }, 'แกะออก') : null))), list('mouse', MICE, m.id, (x) => set((d) => { d.setup.mouse = x.id; }))];
   },
   pad(s, set) {
     const u = s.setup, p = byId(PADS, u.pad); return [sel(p), deskOff(s, set), card2(row('ขนาด', seg(p.sizes.map((k) => [k, `${PAD_SIZES[k][2]} ${PAD_SIZES[k][0] / 10}×${PAD_SIZES[k][1] / 10}`]), u.padSize, (v) => set((d) => { d.setup.padSize = v; }), 'ขนาด')), row('ลาย', h('select', { 'aria-label': 'ลาย', onchange: (e) => set((d) => { d.setup.padArt = e.target.value; }) }, [['', 'ลายเดิมของรุ่น'], ...PAD_ARTS].map(([v, t]) => h('option', { value: v, selected: v === u.padArt }, t)))),
@@ -75,8 +94,8 @@ export const PANELS = {
   },
   desk(s, set) {
     const u = s.setup, k = byId(DESKS, u.desk), m = byId(MONITORS, u.monitor), c = byId(CASES, s.case.id), cur = u.top || k.top;
-    return [sel(k), card2(toggle('แสดงชุดโต๊ะคอม', u.on, (v) => set((d) => { d.setup.on = v; })), row('วางเครื่อง', seg([['left', 'ซ้าย', deskNeed(m, u.count, 'left', c) > k.widths.at(-1)], ['right', 'ขวา', deskNeed(m, u.count, 'right', c) > k.widths.at(-1)], ['floor', 'บนพื้น']], u.spot, (v) => set((d) => { d.setup.spot = v; }, 'spot'), 'ตำแหน่งเครื่อง')),
-      row('กว้าง', seg(k.widths.map((w) => [w, `${w / 10}`, w < deskNeed(m, u.count, u.spot, c) && w !== k.widths.at(-1)]), u.deskW, (v) => set((d) => { d.setup.deskW = v; }, 'width'), 'ความกว้างเป็นเซนติเมตร')),
+    return [sel(k), card2(toggle('แสดงชุดโต๊ะคอม', u.on, (v) => set((d) => { d.setup.on = v; })), row('วางเครื่อง', seg([['left', 'ซ้าย', deskNeed(m, u.count, 'left', c, kbNeed(s)) > k.widths.at(-1)], ['right', 'ขวา', deskNeed(m, u.count, 'right', c, kbNeed(s)) > k.widths.at(-1)], ['floor', 'บนพื้น']], u.spot, (v) => set((d) => { d.setup.spot = v; }, 'spot'), 'ตำแหน่งเครื่อง')),
+      row('กว้าง', seg(k.widths.map((w) => [w, `${w / 10}`, w < deskNeed(m, u.count, u.spot, c, kbNeed(s)) && w !== k.widths.at(-1)]), u.deskW, (v) => set((d) => { d.setup.deskW = v; }, 'width'), 'ความกว้างเป็นเซนติเมตร')),
       row('หน้าโต๊ะ', h('div', { class: 'cols' }, TOPS.filter((t) => t[2]).map(([v, t, hx]) => h('button', { type: 'button', class: 'dot', title: t, 'aria-label': t, 'aria-pressed': String(v === cur), style: { background: hx }, onclick: () => set((d) => { d.setup.top = v; }) })), color('สีเอง', u.topHex, (v) => set((d) => { d.setup.topHex = v; d.setup.top = 'custom'; })))), one('ขาโต๊ะ', 'สีขา', u.legs, k.metal, (v) => set((d) => { d.setup.legs = v; }))),
     list('desk', DESKS, k.id, (x) => set((d) => { d.setup.desk = x.id; d.setup.top = ''; d.setup.legs = ''; }, 'desk'))];
   },
@@ -134,7 +153,7 @@ export const PANELS = {
 };
 export function summary(s, pcOnly = false) {
   const n = (l, id) => { const x = byId(l, id); return `${x.brand} ${x.name}`; }, cl = byId(COOLERS, s.cooler.id), chip = byId(GPU_CHIPS, s.gpu.chip), cd = byId(cardsFor(chip), s.gpu.card), kit = byId(RAM_KITS, s.ram.kit);
-  const u = s.setup, desk = !u.on || pcOnly ? [] : [['จอคอม', n(MONITORS, u.monitor) + (u.count === 2 ? ' × 2' : '')], ['เมาส์', n(MICE, u.mouse)], ['แผ่นรอง', `${n(PADS, u.pad)} ${PAD_SIZES[u.padSize][2]}`], ['โต๊ะ', `${n(DESKS, u.desk)} ${u.deskW / 10} ซม.`]];
+  const u = s.setup, desk = !u.on || pcOnly ? [] : [['จอคอม', n(MONITORS, u.monitor) + (u.count === 2 ? ' × 2' : '')], ...(s.kb.on ? [['คีย์บอร์ด', `${n(KEYBOARDS, s.kb.id)} ${LAYOUTS[kbSpec(s).layout].name}`], ['สวิตช์', `${kbSpec(s).sw.brand} ${kbSpec(s).sw.name}`], ['คีย์แคป', kbSpec(s).capset.name]] : []), ['เมาส์', n(MICE, u.mouse)], ['แผ่นรอง', `${n(PADS, u.pad)} ${PAD_SIZES[u.padSize][2]}`], ['โต๊ะ', `${n(DESKS, u.desk)} ${u.deskW / 10} ซม.`]];
   return [['เคส', n(CASES, s.case.id)], ['ซีพียู', n(CPUS, s.cpu.id)], ['เมนบอร์ด', n(BOARDS, s.board.id)], ['แรม', `${n(RAMS, s.ram.id)} ${kit.gb} GB (${kit.id.replace('x', '×')}) ${s.ram.speed}`], ['การ์ดจอ', `${cd.brand} ${chip.name} ${cd.name}`], ['ระบายร้อน', `${cl.brand} ${cl.name}${cl.type !== 'air' ? ` ${s.cooler.size} มม.` : ''}`], ['พัดลม', n(FANS, s.fans.id)], ['เพาเวอร์', `${n(PSUS, s.psu.id)} ${s.psu.watt}W`], ['เอสเอสดี', `${n(SSDS, s.ssd.id)} ${s.ssd.size}`], ...desk];
 }
 export { mark };
