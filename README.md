@@ -1,44 +1,49 @@
-# จัดคอม 3 มิติ
+# Custom Gaming PC
 
-เว็บจัดสเปกคอมเกมมิ่งแบบสามมิติ หมุนดูได้ 360 องศา เปลี่ยนได้ทุกชิ้น ปรับไฟ RGB และฉากหลังได้
+A 3D gaming PC builder that runs in your browser. Swap every part, change the RGB lighting, set up your desk, and type on a mechanical keyboard with sound.
 
-## เปิดใช้งาน
+## 1. Install the tools
+
+You need two free tools:
+
+- [Node.js](https://nodejs.org) (LTS version, 22.12 or newer)
+- [Git](https://git-scm.com/downloads)
+
+On Windows, you can install both from a terminal:
 
 ```
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+```
+
+Close the terminal and open a new one when they finish.
+
+## 2. Download the project
+
+```
+git clone https://github.com/satetapongsa/custom_computers.git
+cd custom_computers
 npm install
+```
+
+## 3. Run it
+
+```
 npm run dev
 ```
 
-แล้วเปิด http://localhost:5183
+Open http://localhost:5183 in your browser. Press `Ctrl + C` in the terminal to stop.
 
-| คำสั่ง | ใช้ทำอะไร |
+## Problems?
+
+- **`npm` is not recognized:** open a new terminal. If that does not help, install Node.js again.
+- **PowerShell says running scripts is disabled:** use `npm.cmd` instead of `npm`, for example `npm.cmd run dev`.
+- **Port 5183 is already in use:** the app is probably open in another terminal. Stop it there first.
+
+## Other commands
+
+| Command | What it does |
 | --- | --- |
-| `npm run build` | สร้างไฟล์จริงไว้ใน `dist/` |
-| `npm run preview` | ลองเปิดไฟล์ที่สร้างแล้ว |
-| `npm test` | ทดสอบความเข้ากันของชิ้นส่วน ลิงก์แชร์ ตำแหน่งในเคสและบนโต๊ะ ผังคีย์บอร์ด และเสียง |
-
-## ทำอะไรได้
-
-- **คัสตอม** ปุ่มขาวด้านบน รวมทุกชิ้นไว้หน้าเดียว ย้อมสีทั้งเครื่องหรือแต่งสีทีละชิ้น หรือคลิกที่ตัวโมเดลเพื่อเปลี่ยนชิ้นนั้น
-- **จัดโต๊ะ** เลือกจอคอม คีย์บอร์ด เมาส์ แผ่นรอง และโต๊ะ ระบบขยายโต๊ะให้เองเมื่อวางไม่พอ
-- **คีย์บอร์ด** เลือกรุ่น ขนาด คีย์แคป สวิตช์ เพลต สาย และระบายสีทีละปุ่มได้
-- **ใช้คีย์บอร์ด** ล็อกมุมมองก้มลง 30 องศา พิมพ์บนแป้นจริงแล้วปุ่มในโมเดลยุบตาม มีเสียงให้เลือก ข้อความขึ้นบนจอคอม กด Esc สองครั้งเพื่อออก
-
-เสียงพิมพ์สังเคราะห์ในเบราว์เซอร์ ไม่ใช่เสียงอัดจากของจริง ข้อความที่พิมพ์ไม่ถูกบันทึกหรือส่งออก
-
-## โครงสร้าง
-
-- `src/data/` รายการรุ่นทั้งหมด เพิ่มรุ่นใหม่ที่นี่
-- `src/parts/` ปั้นโมเดลแต่ละชิ้นและคำนวณตำแหน่งในเคส (หน่วยมิลลิเมตร)
-- `src/scenes/` ฉากหลัง
-- `src/core/` ตัววาดภาพ ระบบไฟ วัสดุ และพื้นผิว
-- `src/ui/` แผงควบคุม
-
-## ความลื่น
-
-ค่าเริ่มต้นคือ 120 เฟรมต่อวินาทีที่ความละเอียดเต็มของจอ เปลี่ยนได้ที่ ฉากหลัง > เฟรม
-โหมดอัตโนมัติจะลดความละเอียดเฉพาะตอนที่การ์ดจอวาดไม่ทัน
-
-## ข้อควรรู้
-
-โมเดลปั้นให้คล้ายแต่ละรุ่น ไม่ใช่แบบจากโรงงาน และกำลังไฟเป็นค่าประมาณ
+| `npm test` | Runs the tests |
+| `npm run build` | Builds the site into `dist/` |
+| `npm run preview` | Opens the built site locally |
