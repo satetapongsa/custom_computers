@@ -9,7 +9,7 @@ export const MODES = [
 ].map(([id, name, colors], i) => ({ id, name, colors, i }));
 export const modeIndex = (id) => Math.max(0, MODES.findIndex((m) => m.id === id));
 
-export const ZONES = [['fans', 'พัดลม'], ['cooler', 'ชุดระบายความร้อน'], ['ram', 'แรม'], ['gpu', 'การ์ดจอ'], ['board', 'เมนบอร์ด'], ['case', 'เคส'], ['cables', 'สายไฟ'], ['psu', 'พาวเวอร์ซัพพลาย'], ['keyboard', 'คีย์บอร์ด'], ['desk', 'จอและโต๊ะ'], ['room', 'ห้องและฉาก']].map(([id, name]) => ({ id, name }));
+export const ZONES = [['fans', 'พัดลม'], ['cooler', 'ชุดระบายความร้อน'], ['ram', 'แรม'], ['gpu', 'การ์ดจอ'], ['board', 'เมนบอร์ด'], ['case', 'เคส'], ['cables', 'สายไฟ'], ['psu', 'พาวเวอร์ซัพพลาย'], ['keyboard', 'คีย์บอร์ด'], ['laptop', 'แป้นโน้ตบุ๊ก'], ['lapbar', 'แถบไฟโน้ตบุ๊ก'], ['desk', 'จอและโต๊ะ'], ['room', 'ห้องและฉาก']].map(([id, name]) => ({ id, name }));
 
 const GLSL = /* glsl */`
 uniform float uT, uBright, uPower; uniform int uMode; uniform vec3 uA, uB;

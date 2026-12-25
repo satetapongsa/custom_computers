@@ -1,8 +1,12 @@
-import { CPUS, GPU_CHIPS, BOARDS, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, byId, cardsFor, GPU_CARDS, MONITORS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, SCREENS, KEYBOARDS, KEYCAPS, SWITCHES, PLATES, LAYOUTS, PROFILES, LEGENDS, SOUNDS, layoutKeys } from './data/index.js';
+import { CPUS, GPU_CHIPS, BOARDS, RAMS, RAM_KITS, COOLERS, FANS, PSUS, SSDS, SSD_SIZES, CASES, CASE_COLORS, byId, cardsFor, GPU_CARDS, MONITORS, MICE, PADS, PAD_SIZES, PAD_ARTS, DESKS, TOPS, SCREENS, KEYBOARDS, KEYCAPS, SWITCHES, PLATES, LAYOUTS, PROFILES, LEGENDS, SOUNDS, layoutKeys, LAPTOPS, LAP_CPUS, LAP_GPUS, APPLE_CHIPS, MACS, lapSsds, macSsds } from './data/index.js';
 import { radFits } from './parts/layout.js';
-import { deskNeed, kbNeed } from './parts/setup-layout.js';
+import { deskNeed, kbNeed, benchNeed } from './parts/setup-layout.js';
 
 export const DEFAULTS = {
+  mode: 'pc',
+  /* โน้ตบุ๊ก ค่าว่างหมายถึงใช้ของเดิมของรุ่น cpu เก็บได้ทั้งซีพียูและชิป Apple */
+  lap: { id: 'asus-rog-strix-scar-18-2026', cpu: 'core-ultra-9-290hx-plus', gpu: 'rtx-5090-laptop', ram: 64, ssd: '2TB', color: 0, lid: '', deck: '', base: '', key: '', leg: '', pad: '', finish: '', skin: 'none', skinHex: '#c0202c', angle: 110, stand: 'none', logo: true, bar: true, legend: 'th' },
+  mac: { id: 'mac-studio', chip: 'm5-max-40', ram: 64, ssd: '1TB', color: 0, hex: '', display: 'apple-studio-display-xdr', dispHex: '', spot: 'right' },
   case: { id: 'lian-li-o11-dynamic-evo-rgb', color: 'black', hex: '#3a2a6b' },
   cpu: { id: 'ryzen-7-9800x3d' }, board: { id: 'asus-rog-crosshair-x870e-hero' },
   ram: { id: 'g-skill-trident-z5-rgb', kit: '4x16', speed: 6000 },
@@ -21,7 +25,9 @@ export const DEFAULTS = {
   scene: { id: 'galaxy', color: '#2a3550', expo: 1, bloom: 0.55 },
   view: { quality: 'auto', fps: 120, angle: 0 },
 };
-export const ZONE_IDS = ['fans', 'cooler', 'ram', 'gpu', 'board', 'case', 'cables', 'psu', 'keyboard', 'desk', 'room'];
+export const ZONE_IDS = ['fans', 'cooler', 'ram', 'gpu', 'board', 'case', 'cables', 'psu', 'keyboard', 'laptop', 'lapbar', 'desk', 'room'];
+export const MODES3 = [['pc', 'คอมประกอบ'], ['lap', 'โน้ตบุ๊ก'], ['mac', 'Mac']];
+export const FINISHES = [['', 'เดิม'], ['matte', 'ด้าน'], ['metal', 'โลหะ'], ['gloss', 'เงา'], ['carbon', 'คาร์บอน']], SKINS = [['none', 'ไม่มีลาย'], ['stripe', 'แถบเฉียง'], ['topo', 'ชั้นความสูง'], ['wave', 'คลื่น'], ['grid', 'ตาราง'], ['brush', 'พู่กัน'], ['sakura', 'ซากุระ']], STANDS = [['none', 'วางโต๊ะ'], ['riser', 'ขาตั้ง'], ['cool', 'แท่นพัดลม']];
 export const TINTS = ['board', 'ram', 'gpu', 'cooler', 'fans', 'psu', 'ssd'];
 export const MODE_IDS = ['wave', 'spin', 'cycle', 'candy', 'static', 'breath', 'heart', 'stars', 'flow', 'split', 'meteor', 'scan', 'ripple', 'fire', 'ocean', 'aurora'];
 export const SCENE_IDS = ['galaxy', 'desk', 'bedroom', 'cyber', 'studio', 'white', 'synth', 'aurora', 'color', 'photo'];
@@ -44,7 +50,14 @@ export function sanitize(raw) {
   const all = zone(g('rgb').all, D.rgb.all), zones = {}; for (const k of ZONE_IDS) if (obj(g('rgb').zones)[k]) zones[k] = zone(g('rgb').zones[k], all);
   const at = {}; for (const k in D.fans.at) at[k] = bool(obj(g('fans').at)[k], true);
   const u = g('setup'), E = D.setup, b = g('kb'), K = D.kb, tint = {}; for (const k of TINTS) { const q = obj(g('tint'))[k]; if (q && hex(q.a, '')) tint[k] = { a: hex(q.a, ''), b: hex(q.b, hex(q.a, '')) }; }
+  const l = g('lap'), P = D.lap, c = g('mac'), Q = D.mac, big = (v, d) => num(v, 4, 1024, d);
   const s = {
+    mode: pick(r.mode, first(MODES3), 'pc'),
+    lap: {
+      id: pick(l.id, ids(LAPTOPS), P.id), cpu: pick(l.cpu, [...ids(LAP_CPUS), ...ids(APPLE_CHIPS)], P.cpu), gpu: pick(l.gpu, ids(LAP_GPUS), P.gpu), ram: big(l.ram, P.ram), ssd: typeof l.ssd === 'string' ? l.ssd.slice(0, 6) : P.ssd, color: Math.round(num(l.color, 0, 9, 0)), lid: hex0(l.lid), deck: hex0(l.deck), base: hex0(l.base), key: hex0(l.key), leg: hex0(l.leg), pad: hex0(l.pad),
+      finish: pick(l.finish, first(FINISHES), ''), skin: pick(l.skin, first(SKINS), 'none'), skinHex: hex(l.skinHex, P.skinHex), angle: Math.round(num(l.angle, 0, 135, P.angle)), stand: pick(l.stand, first(STANDS), 'none'), logo: bool(l.logo, true), bar: bool(l.bar, true), legend: pick(l.legend, first(LEGENDS), 'th'),
+    },
+    mac: { id: pick(c.id, ids(MACS), Q.id), chip: pick(c.chip, ids(APPLE_CHIPS), Q.chip), ram: big(c.ram, Q.ram), ssd: typeof c.ssd === 'string' ? c.ssd.slice(0, 6) : Q.ssd, color: Math.round(num(c.color, 0, 9, 0)), hex: hex0(c.hex), display: pick(c.display, ids(MONITORS), Q.display), dispHex: hex0(c.dispHex), spot: pick(c.spot, ['right', 'left'], 'right') },
     setup: {
       on: bool(u.on, E.on), spot: pick(u.spot, ['right', 'left', 'floor'], E.spot), monitor: pick(u.monitor, ids(MONITORS), E.monitor), count: pick(u.count, [1, 2], 1), stand: pick(u.stand, ['stock', 'arm'], 'stock'), monColor: hex0(u.monColor), screen: pick(u.screen, SCREENS.map((x) => x[0]), E.screen),
       mouse: pick(u.mouse, ids(MICE), E.mouse), mouseColor: hex0(u.mouseColor), pad: pick(u.pad, ids(PADS), E.pad), padSize: pick(u.padSize, Object.keys(PAD_SIZES), E.padSize), padArt: pick(u.padArt, PAD_ARTS.map((x) => x[0]), ''), padA: hex0(u.padA), padB: hex0(u.padB),
@@ -91,9 +104,31 @@ export function fix(s, changed = '') {
     const f = radFits(cs, s.cooler.size); if (f.length && !f.includes(s.cooler.spot)) s.cooler.spot = f[0];
   }
   const psu = byId(PSUS, s.psu.id); if (!psu.watts.includes(s.psu.watt)) s.psu.watt = psu.watts.reduce((a, b) => (Math.abs(b - s.psu.watt) < Math.abs(a - s.psu.watt) ? b : a));
-  notes.push(...fixDesk(s, changed));
+  fixLap(s); fixMac(s); notes.push(...(s.mode === 'pc' ? fixDesk(s, changed) : fixBench(s, changed)));
   return notes;
 }
+/* เลือกค่าที่มีขายจริงของรุ่นนั้น ถ้าไม่มีใช้ค่าที่ใกล้ที่สุด */
+const near = (list, v) => (list.includes(v) ? v : list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)));
+function fixLap(s) {
+  const q = s.lap, m = byId(LAPTOPS, q.id), chips = m.apple || m.cpus; if (!chips.includes(q.cpu)) q.cpu = chips[0]; if (!m.colors[q.color]) q.color = 0;
+  if (m.apple) q.gpu = 'igp'; else if (!m.gpus.includes(q.gpu)) q.gpu = m.gpus[0];
+  q.ram = near(m.apple ? byId(APPLE_CHIPS, q.cpu).rams : m.rams, q.ram); const z = lapSsds(m, q.cpu); if (!z.includes(q.ssd)) q.ssd = z.includes('1TB') ? '1TB' : z[0];
+}
+function fixMac(s) {
+  const q = s.mac, m = byId(MACS, q.id); if (!m.chips.includes(q.chip)) q.chip = m.chips[0]; if (!m.colors[q.color]) q.color = 0;
+  q.ram = near(byId(APPLE_CHIPS, q.chip).rams, q.ram); const z = macSsds(m, q.chip); if (!z.includes(q.ssd)) q.ssd = z.includes('1TB') ? '1TB' : z[0];
+}
+/* โต๊ะของโหมดโน้ตบุ๊กและ Mac: ขยายโต๊ะก่อน ถ้ายังไม่พอเปลี่ยนเป็นจอที่เล็กลง */
+function fixBench(s, changed) {
+  const u = s.setup, notes = [], k = byId(DESKS, u.desk), pad = byId(PADS, u.pad); if (!pad.sizes.includes(u.padSize)) u.padSize = pad.sizes.includes('l') ? 'l' : pad.sizes.at(-1);
+  if (!k.widths.includes(u.deskW)) u.deskW = near(k.widths, u.deskW); if (u.deskW >= benchNeed(s)) return notes;
+  if (s.mode === 'mac' && k.widths.at(-1) < benchNeed(s)) { s.mac.display = 'apple-studio-display'; if (changed) notes.push('โต๊ะนี้วางจอใหญ่ไม่พอ ใช้ Studio Display แทน'); }
+  const w = k.widths.find((x) => x >= benchNeed(s)) || k.widths.at(-1); if (w > u.deskW) { u.deskW = w; if (changed) notes.push(`ขยายโต๊ะเป็น ${w / 10} ซม. ให้วางได้ครบ`); }
+  return notes;
+}
+/* ไฟของแต่ละโซน เครื่องที่ไฟแป้นเดิมเป็นสีขาวใช้สีขาวจนกว่าจะแต่งเอง */
+const WHITE = { mode: 'static', a: '#ffffff', b: '#ffffff', speed: 1, bright: 0.8, on: true };
+export function zoneOf(s, id) { const z = s.rgb.zones[id]; if (id === 'laptop' || id === 'lapbar') return z || (byId(LAPTOPS, s.lap.id).white ? WHITE : (id === 'lapbar' && s.rgb.zones.laptop) || s.rgb.all); return z || s.rgb.all; }
 /* โต๊ะต้องกว้างพอสำหรับจอและเครื่อง: ขยายโต๊ะก่อน ถ้าสุดแล้วค่อยย้ายเครื่องลงพื้น แล้วจึงลดเหลือจอเดียว */
 function fixDesk(s, changed) {
   const u = s.setup, notes = [], m = byId(MONITORS, u.monitor), k = byId(DESKS, u.desk), c = byId(CASES, s.case.id), pad = byId(PADS, u.pad), say = (t) => { if (changed && u.on) notes.push(t); };
@@ -106,10 +141,13 @@ function fixDesk(s, changed) {
   const w = wide() || k.widths.at(-1); if (w > u.deskW) { u.deskW = w; say(`ขยายโต๊ะเป็น ${w / 10} ซม. ให้วางได้ครบ`); }
   return notes;
 }
+const ADAPTERS = [35, 70, 100, 140, 180, 240, 280, 330, 400, 480];
 export function power(s) {
+  if (s.mode === 'lap') { const m = byId(LAPTOPS, s.lap.id), c = m.apple ? byId(APPLE_CHIPS, s.lap.cpu) : byId(LAP_CPUS, s.lap.cpu), g = byId(LAP_GPUS, s.lap.gpu), load = Math.round((g.igp ? c.watt : Math.min(c.watt, 65) + g.watt) + 8 + m.size * 0.9), rec = ADAPTERS.find((w) => w >= load * 1.08) || ADAPTERS.at(-1); return { load, rec, cap: rec, ok: true, tight: false }; }
+  if (s.mode === 'mac') { const c = byId(APPLE_CHIPS, s.mac.chip), cap = { 'mac-studio': 480, 'mac-mini': 155, 'imac-24': 143 }[s.mac.id]; return { load: Math.round(c.watt + 12 + (s.mac.id === 'imac-24' ? 40 : 0)), rec: cap, cap, ok: true, tight: false }; }
   const cpu = byId(CPUS, s.cpu.id), gpu = byId(GPU_CHIPS, s.gpu.chip), n = Object.values(s.fans.at).filter(Boolean).length * 3;
   const load = Math.round(cpu.watt + gpu.watt + 55 + n * 3 + byId(RAM_KITS, s.ram.kit).n * 5), rec = Math.ceil((load * 1.4) / 50) * 50;
-  return { load, rec, ok: s.psu.watt >= rec, tight: s.psu.watt >= load * 1.15 && s.psu.watt < rec };
+  return { load, rec, cap: s.psu.watt, ok: s.psu.watt >= rec, tight: s.psu.watt >= load * 1.15 && s.psu.watt < rec };
 }
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const un64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
@@ -138,6 +176,12 @@ export const PRESETS = [
 export function applyPreset(p, keep, desk, kb) { const s = clone(DEFAULTS); if (desk) s.setup = clone(desk); if (kb) s.kb = clone(kb); for (const k in p.s) s[k] = k === 'rgb' ? p.s[k] : { ...s[k], ...p.s[k] }; if (keep) s.view = keep; return sanitize(s); }
 export function randomBuild(cur) {
   const R = (l) => l[Math.random() * l.length | 0], hx = () => '#' + [0, 0, 0].map(() => (Math.random() * 256 | 0).toString(16).padStart(2, '0')).join('');
+  if (cur.mode !== 'pc') {
+    const s = clone(cur), m = R(LAPTOPS), c = R(m.apple || m.cpus), M = R(MACS), k = R(M.chips); s.rgb = { ...RGB(R(MODE_IDS), hx(), hx()), zones: {} }; s.scene.id = R(SCENE_IDS.slice(0, 8));
+    s.lap = { ...clone(DEFAULTS.lap), id: m.id, cpu: c, gpu: m.apple ? 'igp' : R(m.gpus), ram: R(m.apple ? byId(APPLE_CHIPS, c).rams : m.rams), ssd: R(lapSsds(m, c)), color: Math.random() * m.colors.length | 0, skin: Math.random() < 0.3 ? R(SKINS)[0] : 'none', skinHex: hx(), legend: cur.lap.legend, angle: 105 + Math.random() * 15 };
+    s.mac = { ...clone(DEFAULTS.mac), id: M.id, chip: k, ram: R(byId(APPLE_CHIPS, k).rams), ssd: R(macSsds(M, k)), color: Math.random() * M.colors.length | 0, display: R(MONITORS.filter((x) => x.brand === 'Apple')).id };
+    const pad = R(PADS); s.setup = { ...s.setup, mouse: R(MICE).id, pad: pad.id, padArt: '', padA: '', padB: '', desk: R(DESKS).id, top: '', legs: '', mouseColor: '', screen: R(['valley', 'space', 'race', 'flow']) }; s.kb = { ...clone(DEFAULTS.kb), on: cur.kb.on, id: R(KEYBOARDS).id, legend: cur.kb.legend, sound: cur.kb.sound, vol: cur.kb.vol, react: cur.kb.react }; return sanitize(s);
+  }
   const s = clone(cur), cs = R(CASES), white = Math.random() < 0.35, board = R(BOARDS), chip = R(GPU_CHIPS.filter((c) => c.size > 0)), cooler = R(COOLERS);
   s.case = { ...s.case, id: cs.id, color: R(cs.colors) }; s.board.id = board.id; s.cpu.id = R(CPUS.filter((c) => c.socket === board.socket)).id; s.ram.id = R(RAMS.filter((r) => r.ddr === board.ddr)).id; s.ram.kit = R(['2x16', '2x32', '4x16']);
   s.gpu = { ...s.gpu, chip: chip.id, card: R(cardsFor(chip)).id, mount: Math.random() < 0.3 ? 'vertical' : 'horizontal' }; s.cooler = { ...s.cooler, id: cooler.id, size: 360, color: white ? 'white' : 'black', coolant: hx() }; s.fans = { ...s.fans, id: R(FANS).id, color: white ? 'white' : 'black' }; s.psu.id = R(PSUS).id; s.psu.watt = 1000; s.ssd.id = R(SSDS).id;

@@ -84,3 +84,20 @@ test('เสียงอัดจริงมีไฟล์ครบ แนบ�
   const s = copy(DEFAULTS); s.kb.sw = 'nk-cream'; assert.equal(voiceOf(kbSpec(s), 'auto').rec, 'cream'); assert.equal(voiceOf(kbSpec(s), 'mxblue').rec, 'mxblue'); assert.equal(voiceOf(kbSpec(s), 'thock').rec, '');
   const d = new Float32Array(1000); d[400] = 0.5; assert.equal(trim(d, 10000).out.length, 608); assert.equal(trim(d, 10000).pk, 0.5);
 });
+
+/* ---------- โน้ตบุ๊กและ Mac ---------- */
+test('โน้ตบุ๊กและ Mac ทุกรุ่นอ้างชิ้นส่วนที่มีจริง และเลือกสเปกได้เฉพาะที่มีขาย', () => {
+  for (const k of ['LAPTOPS', 'LAP_CPUS', 'LAP_GPUS', 'APPLE_CHIPS', 'MACS']) assert.equal(new Set(D[k].map((x) => x.id)).size, D[k].length, k);
+  for (const m of D.LAPTOPS) {
+    for (const c of m.cpus) assert.ok(D.LAP_CPUS.some((x) => x.id === c), `${m.id} ${c}`); for (const c of m.gpus) assert.ok(D.LAP_GPUS.some((x) => x.id === c), `${m.id} ${c}`); for (const c of m.apple || []) assert.ok(D.APPLE_CHIPS.some((x) => x.id === c), `${m.id} ${c}`);
+    const s = sanitize({ ...copy(DEFAULTS), mode: 'lap', lap: { id: m.id, cpu: 'm6', gpu: 'rtx-5050-laptop', ram: 7, ssd: 'x', color: 9 } }), q = s.lap; assert.equal(q.id, m.id); assert.ok((m.apple || m.cpus).includes(q.cpu) && (m.apple ? q.gpu === 'igp' : m.gpus.includes(q.gpu)) && m.ssds.includes(q.ssd) && m.colors[q.color], m.id); assert.ok((m.apple ? D.byId(D.APPLE_CHIPS, q.cpu).rams : m.rams).includes(q.ram), m.id); assert.ok(power(s).cap >= power(s).load, m.id); assert.deepEqual(decode(encode(s)), s);
+  }
+  for (const m of D.MACS) for (const chip of m.chips) { const s = sanitize({ mode: 'mac', mac: { id: m.id, chip, ram: 1e9, ssd: '512GB' } }); assert.equal(s.mac.chip, chip); assert.ok(D.byId(D.APPLE_CHIPS, chip).rams.includes(s.mac.ram) && D.macSsds(m, chip).includes(s.mac.ssd), `${m.id} ${chip}`); assert.ok(power(s).cap > power(s).load); }
+});
+test('ผังแป้นโน้ตบุ๊กไม่มีปุ่มซ้อนกันและพอดีกับตัวเครื่อง', () => {
+  for (const id in D.LAP_LAYS) { const l = D.LAP_LAYS[id], ks = D.lapKeys(id); assert.equal(new Set(ks.map((k) => k.code)).size, ks.length, id); for (const a of ks) { assert.ok(a.x + a.w <= l.w + 1e-6 && a.y + a.h <= D.lapKbH(id) + 1e-6, `${id} ${a.code}`); for (const b of ks) if (a !== b) assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6, `${id} ${a.code} ${b.code}`); } }
+});
+test('โหมดโน้ตบุ๊กและ Mac วางของบนโต๊ะได้ครบ ไม่ล้นและไม่ชนกัน', () => {
+  const base = sanitize({}); const check = (s, id) => { fix(s, 'x'); const L = computeSetup(s), [x0, z0, x1, z1] = L.rect; assert.ok([L.cx, L.cz, ...L.mouse.p, ...L.pad.p].every(Number.isFinite), id); assert.ok(L.uw / 2 <= x1 + 1 && -L.uw / 2 >= x0 - 1, `${id} เครื่อง`); assert.ok(L.mouse.p[0] + 34 <= x1 && L.mouse.p[2] < z1, `${id} เมาส์`); if (L.kb) { assert.ok(L.kb.p[0] - L.kb.w / 2 >= x0, `${id} แป้น`); assert.ok(L.kb.p[2] + L.kb.d / 2 <= z1, `${id} แป้นหน้า`); if (s.mode === 'lap') assert.ok(L.kb.p[2] - L.kb.d / 2 >= L.ud / 2 - 1, `${id} แป้นชนเครื่อง ${L.kb.p[2] - L.kb.d / 2 - L.ud / 2}`); } if (s.mode === 'lap') assert.ok(-L.ud / 2 >= z0 - 1, `${id} หลังเครื่องล้น`); };
+  for (const k of D.DESKS) for (const on of [true, false]) for (const padSize of ['s', 'l', 'xl']) { for (const m of D.LAPTOPS) { const s = copy(base); s.mode = 'lap'; s.lap.id = m.id; s.setup.desk = k.id; s.setup.padSize = padSize; s.kb.on = on; check(s, `${m.id} ${k.id} ${on} ${padSize}`); } for (const m of D.MACS) for (const o of D.MONITORS) { const s = copy(base); s.mode = 'mac'; s.mac.id = m.id; s.mac.display = o.id; s.setup.desk = k.id; s.kb.on = on; check(s, `${m.id} ${k.id} ${o.id}`); } }
+});
