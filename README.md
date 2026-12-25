@@ -1,6 +1,6 @@
 # Custom Gaming PC
 
-A 3D gaming PC builder that runs in your browser. Swap every part, change the RGB lighting, set up your desk, and type on a mechanical keyboard with sound.
+A 3D computer builder that runs in your browser. Build a gaming PC, a laptop or a Mac setup, change the parts, colors and RGB lighting, open the machine layer by layer, and type on the keyboard with real switch sounds. Publish your build to the leaderboard for others to see.
 
 **Live demo:** https://customcomputers.vercel.app
 
@@ -36,6 +36,24 @@ npm run dev
 
 Open http://localhost:5183 in your browser. Press `Ctrl + C` in the terminal to stop.
 
+The leaderboard works right away with a temporary database. It is cleared when you stop the app.
+
+## 4. Connect the leaderboard database (optional)
+
+The leaderboard uses PostgreSQL on [Neon](https://neon.com).
+
+1. Create a project on Neon and copy the connection string from **Connect**.
+2. Copy `.env.example` to a new file named `.env` and paste the string after `DATABASE_URL=`.
+3. Create the tables. You only do this once:
+
+```
+npm run db:setup
+```
+
+4. On Vercel, open **Settings > Environment Variables**, add `DATABASE_URL` with the same string, then redeploy.
+
+Never commit `.env`. It holds your database password.
+
 ## Problems?
 
 - **`npm` is not recognized:** open a new terminal. If that does not help, install Node.js again.
@@ -47,5 +65,12 @@ Open http://localhost:5183 in your browser. Press `Ctrl + C` in the terminal to 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs the tests |
+| `npm run db:setup` | Creates the leaderboard tables |
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Opens the built site locally |
+
+## Credits
+
+Key switch recordings come from [kbsim](https://github.com/tplai/kbsim) by Thomas Lai (MIT License). See `public/sounds/LICENSE.txt`.
+
+Product names belong to their owners. Models are approximations made for this project, and the leaderboard spec score is an estimate, not a benchmark.
