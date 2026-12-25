@@ -26,7 +26,7 @@ export class Unit {
     const sk2 = lap && s.lap.stand !== 'none' ? `${s.lap.stand}${m.id}` : ''; if (sk2 !== (this.stKey || '')) { if (this.st) dispose(this.st); this.st = null; if (sk2) { this.st = buildStand(s.lap.stand, m.dims[0], m.dims[1], L.stand); this.st.position.y = -L.stand; this.st.userData.part = 'lapbody'; this.root.add(this.st); } this.stKey = sk2; }
     this.L = L; this.angTo = lap ? angle : 0; if (this.angSet === undefined) { this.ang = this.angTo; this.angSet = true; } this.base = L.unit[1]; this.pose(s);
     const c = this.cur; if (own) { setup.host = { group: c.group, smat: this.scr.mat, asp }; setup.dim = this.scr.dim; setup.curve = 0; setup.asp = asp; if (setup.type) setup.typing(true); } if (lap) { c.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[s.kb.react]; this.hands(s, setup); }
-    const P = lap ? [[0, 90, -40], [0, 40, 150], [60, 210, -560]] : [[0, 260, 260], [-300, 120, 200], [80, 260, -520]]; this.lights.forEach((l, i) => l.position.set(...P[i])); this.apply(true);
+    const P = lap ? [[0, 90, -105], [0, 40, 150], [60, 210, -560]] : [[0, 260, 260], [-300, 120, 200], [80, 260, -520]]; this.lights.forEach((l, i) => l.position.set(...P[i])); this.apply(true);
   }
   /* พิมพ์บนแป้นของโน้ตบุ๊กเอง: ใช้แป้นในเครื่องแทน และเก็บคีย์บอร์ดบนโต๊ะไว้ชั่วคราว */
   hands(s, setup) { const own = this.own || !s.kb.on, kb = setup.slots.keyboard; setup.rig = own ? this.cur.rig : kb.rig; for (const k of ['keyboard', 'kbwire']) if (setup.slots[k]) setup.slots[k].group.visible = !this.own && !this.explodeTo; }
@@ -45,9 +45,9 @@ export class Unit {
     // ยกเครื่องขึ้นเล็กน้อยตอนหันข้าง จะได้ไม่ทะลุคีย์บอร์ด
     const a = this.root.rotation.y, up = s.mode === 'lap' ? Math.min(1, Math.abs(Math.sin(a)) * 2.4) * (s.kb.on || this.L.stand ? 64 : 34) : 0; this.lift += (up - this.lift) * f(9); this.root.position.y = (this.base + this.lift) * 0.01; void turning;
     this.apply(); this.root.updateMatrixWorld(); this.inv.copy(this.root.matrixWorld).invert(); for (const r of this.cur.rotors) r.rotation.z -= dt * 13 * this.power;
-    const lap = s.mode === 'lap', Z = lap ? ['laptop', 'lapbar', 'lapbar'] : ['desk', 'desk', 'desk']; this.lights.forEach((l, i) => { sampleZone(Z[i], l.position.x, l.position.y, l.color); if (i === 2) { l.color.copy(WHITE); l.intensity = 4.2; return; } l.intensity = (lap ? (i ? (s.lap.bar && this.cur.m.bar ? 0.3 : 0) : 0.32) : 0.25); });
+    const lap = s.mode === 'lap', Z = lap ? ['laptop', 'lapbar', 'lapbar'] : ['desk', 'desk', 'desk']; this.lights.forEach((l, i) => { sampleZone(Z[i], l.position.x, l.position.y, l.color); if (i === 2) { l.color.copy(WHITE); l.intensity = 4.2 * (lap ? Math.min(1, Math.max(0, this.ang - 20) / 80) : 1); return; } l.intensity = (lap ? (i ? (s.lap.bar && this.cur.m.bar ? 0.3 : 0) : 0.32) : 0.25); });
     // ไฟส่องงานตอนแยกชั้น ให้เห็นแผงวงจรชัด
-    const x = this.explode, k = this.lights[0]; if (x > 0.01) { k.color.lerp(WHITE, x); k.intensity += x * 4.2 * this.gap; } k.position.y = (lap ? 90 : 260) + x * 640 * this.gap; k.position.z = (lap ? -40 : 260) + x * 260;
+    const x = this.explode, k = this.lights[0]; if (x > 0.01) { k.color.lerp(WHITE, x); k.intensity += x * 4.2 * this.gap; } k.position.y = (lap ? 90 : 260) + x * 640 * this.gap; k.position.z = (lap ? -105 : 260) + x * (lap ? 325 : 260);
     if (this.cur.rig && s.kb.on && !this.own) this.cur.rig.tick(dt);
   }
   /* มุมกล้องของแต่ละปุ่มและหมวด หน่วยเป็นมิลลิเมตร */
