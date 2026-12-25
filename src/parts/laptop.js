@@ -19,7 +19,7 @@ export function lapSpec(s) {
 export function lapDims(m) {
   const [W, D, T] = m.dims, thin = !!m.apple || m.metal, lt = m.apple ? 4.2 : thin ? 5.4 : 7.6, h = T - lt - FOOT, y1 = FOOT + h, hz = -D / 2 + m.shelf + (m.shelf ? 5 : 6.5), Ld = D / 2 - hz - 0.4, lay = LAP_LAYS[m.lay], P = Math.min(19.05, (W - (m.spk ? 34 : 24)) / lay.w), kh = lapKbH(m.lay) * P, k0 = -D / 2 + m.shelf + (m.apple ? 13 : m.shelf ? 20 : 17), left = D / 2 - k0 - kh, th = clamp(left - 14, 44, m.apple ? 98 : 86), tw = m.apple ? W * 0.45 : Math.min(150, th * 1.62);
   const asp = m.asp, d = m.size * 25.4, sh0 = d / Math.hypot(asp, 1), sw0 = sh0 * asp, f = Math.min(1, (W - 6) / sw0, (Ld - 11) / sh0), sw = sw0 * f, sh = sh0 * f, mt = clamp((W - sw) / 2, m.apple ? 4 : 5.5, Ld - sh - 5);
-  return { W, D, T, thin, lt, h, y1, hz, Ld, P, kw: lay.w * P, kh, kz: k0 + kh / 2, tw, th, tz: k0 + kh + (left - th) / 2, tx: m.lay === 'num' ? -(lay.w - 15) * P / 2 : 0, sw, sh, sy: Ld - mt - sh / 2, r: m.apple ? 12 : m.shelf ? 7 : 9 };
+  return { W, D, T, thin, lt, h, y1, hz, Ld, P, kw: lay.w * P, kh, kz: k0 + kh / 2, tw, th, tz: k0 + kh + left / 2, tx: m.lay === 'num' ? -(lay.w - 15) * P / 2 : 0, sw, sh, sy: Ld - mt - sh / 2, r: m.apple ? 12 : m.shelf ? 7 : 9 };
 }
 /* ระยะที่แต่ละชั้นลอยขึ้นเมื่อแยก */
 export const LAP_LAYERS = [['bottom', 'ฝาล่าง', 0], ['battery', 'แบตเตอรี่และลำโพง', 88], ['board', 'เมนบอร์ด', 196], ['cool', 'ระบายความร้อน', 306], ['deck', 'แป้นพิมพ์และทัชแพด', 430], ['lid', 'จอและฝาหลัง', 470]];
