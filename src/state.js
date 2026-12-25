@@ -14,14 +14,14 @@ export const DEFAULTS = {
   fans: { id: 'lian-li-uni-fan-sl-infinity', color: 'black', rpm: 1200, at: { top: true, side: true, front: true, bottom: true, rear: true } },
   psu: { id: 'asus-rog-thor-titanium-iii', watt: 1200 }, ssd: { id: 'samsung-990-pro', size: '2TB' },
   cables: { type: 'sleeved', a: '#1b1c20', b: '#7d828c', pattern: 'mix' },
-  rgb: { all: { mode: 'wave', a: '#00d5ff', b: '#ff2bd6', speed: 1, bright: 1, on: true }, zones: {} },
+  rgb: { all: { mode: 'wave', a: '#00d5ff', b: '#ff2bd6', speed: 0.2, bright: 0.4, on: true }, zones: {} },
   /* ชุดโต๊ะคอม ค่าว่างหมายถึงใช้สีเดิมของรุ่นนั้น */
   setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'valley', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '', bar: false, halo: false, grip: '' },
   /* คีย์บอร์ด ค่าว่างหมายถึงใช้ของเดิมที่มากับรุ่น */
   kb: { on: true, id: 'keychron-q1-pro', layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', legend: 'th', shine: '', sw: '', plate: '', body: '', accent: '', rest: 'none', react: 'ripple', sound: 'auto', vol: 0.7, paint: {} },
   /* สีที่ผู้ใช้แต่งเองรายชิ้น มีเฉพาะชิ้นที่แต่ง */
   tint: {},
-  scene: { id: 'galaxy', color: '#2a3550', expo: 1, bloom: 0.55 },
+  scene: { id: 'galaxy', color: '#2a3550', expo: 0.7, bloom: 0 },
   view: { quality: 'auto', fps: 120, angle: 0 },
 };
 export const ZONE_IDS = ['fans', 'cooler', 'ram', 'gpu', 'board', 'case', 'cables', 'psu', 'keyboard', 'laptop', 'lapbar', 'desk', 'room'];
@@ -73,7 +73,7 @@ export function sanitize(raw) {
     fans: { id: pick(g('fans').id, ids(FANS), D.fans.id), color: pick(g('fans').color, ['black', 'white'], 'black'), rpm: num(g('fans').rpm, 0, 2400, 1200), at },
     psu: { id: pick(g('psu').id, ids(PSUS), D.psu.id), watt: num(g('psu').watt, 300, 2500, 1200) }, ssd: { id: pick(g('ssd').id, ids(SSDS), D.ssd.id), size: pick(g('ssd').size, SSD_SIZES, '2TB') },
     cables: { type: pick(g('cables').type, ['stock', 'sleeved', 'strimer'], 'sleeved'), a: hex(g('cables').a, D.cables.a), b: hex(g('cables').b, D.cables.b), pattern: pick(g('cables').pattern, ['mix', 'half'], 'mix') },
-    rgb: { all, zones }, scene: { id: pick(g('scene').id, SCENE_IDS, 'galaxy'), color: hex(g('scene').color, D.scene.color), expo: num(g('scene').expo, 0.4, 2, 1), bloom: num(g('scene').bloom, 0, 1.2, 0.55) },
+    rgb: { all, zones }, scene: { id: pick(g('scene').id, SCENE_IDS, 'galaxy'), color: hex(g('scene').color, D.scene.color), expo: num(g('scene').expo, 0.4, 2, D.scene.expo), bloom: num(g('scene').bloom, 0, 1.2, D.scene.bloom) },
     view: { quality: pick(g('view').quality, ['auto', 'low', 'high', 'ultra'], 'auto'), fps: pick(g('view').fps, [60, 120, 0], 120), angle: num(g('view').angle, 0, 360, 0) },
   };
   fix(s); return s;
@@ -120,7 +120,7 @@ function fixBench(s, changed) {
   return notes;
 }
 /* ไฟของแต่ละโซน เครื่องที่ไฟแป้นเดิมเป็นสีขาวใช้สีขาวจนกว่าจะแต่งเอง */
-const WHITE = { mode: 'static', a: '#ffffff', b: '#ffffff', speed: 1, bright: 0.8, on: true };
+const WHITE = { mode: 'static', a: '#ffffff', b: '#ffffff', speed: 0.2, bright: 0.4, on: true };
 export function zoneOf(s, id) { const z = s.rgb.zones[id]; if (id === 'laptop' || id === 'lapbar') return z || (byId(LAPTOPS, s.lap.id).white ? WHITE : (id === 'lapbar' && s.rgb.zones.laptop) || s.rgb.all); return z || s.rgb.all; }
 /* โต๊ะต้องกว้างพอสำหรับจอและเครื่อง: ขยายโต๊ะก่อน ถ้าสุดแล้วค่อยย้ายเครื่องลงพื้น แล้วจึงลดเหลือจอเดียว */
 function fixDesk(s, changed) {
@@ -147,20 +147,26 @@ export const encode = (s) => b64(JSON.stringify(s));
 export function decode(t) { try { if (typeof t !== 'string' || t.length > 8000) return null; return sanitize(JSON.parse(un64(t))); } catch { return null; } }
 
 const KEY = 'pc3d-build';
+const LOOK = 'pc3d-look';
+/* ชุดที่บันทึกไว้ก่อนเปลี่ยนค่าแสงเริ่มต้น: เปลี่ยนให้ครั้งเดียว เฉพาะค่าที่ยังไม่เคยปรับเอง */
+export function relight(s) {
+  const c = s.scene, D = DEFAULTS; if (c.expo === 1) c.expo = D.scene.expo; if (c.bloom === 0.55) c.bloom = D.scene.bloom;
+  for (const z of [s.rgb.all, ...Object.values(s.rgb.zones)]) { if (z.speed === 1) z.speed = D.rgb.all.speed; if (z.bright === 1) z.bright = D.rgb.all.bright; } return s;
+}
 export function load() {
   const h = typeof location !== 'undefined' && location.hash.startsWith('#b=') ? decode(location.hash.slice(3)) : null; if (h) return h;
-  try { const t = localStorage.getItem(KEY); if (t) return sanitize(JSON.parse(t)); } catch { /* ใช้ค่าเริ่มต้น */ }
+  try { const t = localStorage.getItem(KEY); const old = !localStorage.getItem(LOOK); localStorage.setItem(LOOK, '1'); if (t) { const s = sanitize(JSON.parse(t)); if (old) { relight(s); localStorage.setItem(KEY, JSON.stringify(s)); } return s; } } catch { /* ใช้ค่าเริ่มต้น */ }
   return sanitize(clone(DEFAULTS));
 }
 let timer; export function save(s) { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* พื้นที่เต็ม */ } }, 400); }
 
-const RGB = (mode, a, b, x = {}) => ({ all: { mode, a, b, speed: 1, bright: 1, on: true, ...x }, zones: {} });
+const RGB = (mode, a, b, x = {}) => ({ all: { ...DEFAULTS.rgb.all, mode, a, b, ...x }, zones: {} });
 export const PRESETS = [
   { name: 'ดำล้วน ไฟรุ้ง', sw: ['#15161a', '#ff2e63', '#24d3ff'], s: {} },
-  { name: 'ขาวหิมะ', sw: ['#f0f1f3', '#9fdcff', '#ffffff'], s: { case: { id: 'hyte-y70-touch-infinite', color: 'white' }, board: { id: 'gigabyte-x870-aorus-elite-wifi7-ice' }, ram: { id: 'corsair-dominator-titanium-rgb-white', kit: '2x32' }, gpu: { chip: 'rtx-5080', card: 'gigabyte-aorus-master-ice', mount: 'horizontal' }, cooler: { id: 'lian-li-galahad-ii-lcd', color: 'white', lcd: 'orbit' }, fans: { id: 'lian-li-uni-fan-sl-v2', color: 'white' }, psu: { id: 'corsair-rmx-white', watt: 1000 }, cables: { type: 'strimer', a: '#f0f1f3', b: '#cfd3da' }, rgb: RGB('flow', '#8fd8ff', '#ffffff', { speed: 0.7 }), scene: { id: 'aurora' } } },
+  { name: 'ขาวหิมะ', sw: ['#f0f1f3', '#9fdcff', '#ffffff'], s: { case: { id: 'hyte-y70-touch-infinite', color: 'white' }, board: { id: 'gigabyte-x870-aorus-elite-wifi7-ice' }, ram: { id: 'corsair-dominator-titanium-rgb-white', kit: '2x32' }, gpu: { chip: 'rtx-5080', card: 'gigabyte-aorus-master-ice', mount: 'horizontal' }, cooler: { id: 'lian-li-galahad-ii-lcd', color: 'white', lcd: 'orbit' }, fans: { id: 'lian-li-uni-fan-sl-v2', color: 'white' }, psu: { id: 'corsair-rmx-white', watt: 1000 }, cables: { type: 'strimer', a: '#f0f1f3', b: '#cfd3da' }, rgb: RGB('flow', '#8fd8ff', '#ffffff'), scene: { id: 'aurora' } } },
   { name: 'แดงเดือด', sw: ['#101012', '#ff1f2d', '#5a0a10'], s: { case: { id: 'asus-rog-hyperion-gr701' }, gpu: { chip: 'rx-9070-xt', card: 'powercolor-red-devil', mount: 'horizontal' }, board: { id: 'asus-rog-strix-x870e-e-gaming-wifi' }, cooler: { id: 'corsair-icue-link-titan-rx-rgb' }, fans: { id: 'corsair-icue-link-qx-rgb' }, cables: { a: '#17181b', b: '#b3131e' }, rgb: RGB('breath', '#ff1a24', '#5a0008'), scene: { id: 'cyber' } } },
-  { name: 'ชมพูพาสเทล', sw: ['#f2b6c8', '#ffffff', '#9fd8ec'], s: { case: { id: 'montech-sky-two-gx', color: 'pink' }, board: { id: 'asus-rog-strix-x870-a-gaming-wifi' }, ram: { id: 'teamgroup-t-force-delta-rgb-white', kit: '4x16' }, gpu: { chip: 'rtx-5070', card: 'yeston-sakura-sugar', mount: 'vertical' }, cooler: { id: 'deepcool-ls720-se', color: 'white' }, fans: { id: 'corsair-icue-link-rx-rgb', color: 'white' }, psu: { id: 'lian-li-edge-gold-white', watt: 850 }, cables: { a: '#f6c6d5', b: '#ffffff' }, rgb: RGB('candy', '#ff9ec4', '#9fd8ec', { speed: 0.6 }), scene: { id: 'bedroom' } } },
-  { name: 'ไม้อุ่น ไร้ไฟ', sw: ['#5b3b26', '#c9ccd1', '#d9c6a5'], s: { case: { id: 'fractal-design-north' }, board: { id: 'asus-proart-x870e-creator-wifi' }, ram: { id: 'crucial-pro-oc', kit: '2x48' }, gpu: { chip: 'rtx-5080', card: 'nvidia-founders-edition' }, cooler: { id: 'noctua-nh-d15-g2' }, fans: { id: 'noctua-nf-a12x25' }, psu: { id: 'seasonic-prime-tx', watt: 1000 }, cables: { a: '#2a2522', b: '#8a6a4a' }, rgb: RGB('static', '#ffb066', '#ffffff', { bright: 0.5 }), scene: { id: 'desk' } } },
+  { name: 'ชมพูพาสเทล', sw: ['#f2b6c8', '#ffffff', '#9fd8ec'], s: { case: { id: 'montech-sky-two-gx', color: 'pink' }, board: { id: 'asus-rog-strix-x870-a-gaming-wifi' }, ram: { id: 'teamgroup-t-force-delta-rgb-white', kit: '4x16' }, gpu: { chip: 'rtx-5070', card: 'yeston-sakura-sugar', mount: 'vertical' }, cooler: { id: 'deepcool-ls720-se', color: 'white' }, fans: { id: 'corsair-icue-link-rx-rgb', color: 'white' }, psu: { id: 'lian-li-edge-gold-white', watt: 850 }, cables: { a: '#f6c6d5', b: '#ffffff' }, rgb: RGB('candy', '#ff9ec4', '#9fd8ec'), scene: { id: 'bedroom' } } },
+  { name: 'ไม้อุ่น ไร้ไฟ', sw: ['#5b3b26', '#c9ccd1', '#d9c6a5'], s: { case: { id: 'fractal-design-north' }, board: { id: 'asus-proart-x870e-creator-wifi' }, ram: { id: 'crucial-pro-oc', kit: '2x48' }, gpu: { chip: 'rtx-5080', card: 'nvidia-founders-edition' }, cooler: { id: 'noctua-nh-d15-g2' }, fans: { id: 'noctua-nf-a12x25' }, psu: { id: 'seasonic-prime-tx', watt: 1000 }, cables: { a: '#2a2522', b: '#8a6a4a' }, rgb: RGB('static', '#ffb066', '#ffffff'), scene: { id: 'desk' } } },
   { name: 'ชุดน้ำเปิด', sw: ['#0c1016', '#18c8ff', '#c9ccd1'], s: { case: { id: 'lian-li-o11-dynamic-evo-xl' }, cooler: { id: 'custom-ek', size: 360, coolant: '#12c7ff' }, gpu: { chip: 'rtx-5090', card: 'msi-suprim-soc', mount: 'horizontal' }, board: { id: 'msi-meg-x870e-godlike' }, fans: { id: 'lian-li-uni-fan-tl-lcd' }, cables: { type: 'strimer' }, rgb: RGB('ocean', '#00c8ff', '#0040ff'), scene: { id: 'studio' } } },
   { name: 'ซินธ์เวฟ', sw: ['#2a0f3c', '#ff3dbb', '#35e0ff'], s: { case: { id: 'nzxt-h9-flow-rgb' }, gpu: { chip: 'rtx-4090', card: 'msi-gaming-trio-oc', mount: 'vertical' }, cooler: { id: 'nzxt-kraken-elite-rgb', lcd: 'eq' }, fans: { id: 'nzxt-f120-rgb-duo' }, cables: { type: 'strimer' }, rgb: RGB('flow', '#ff2fb0', '#22d8ff'), scene: { id: 'synth' } } },
   { name: 'ทองหลวง', sw: ['#101012', '#d9b35c', '#fff1c9'], s: { case: { id: 'phanteks-evolv-x2' }, ram: { id: 'g-skill-trident-z5-royal-gold', kit: '4x16' }, board: { id: 'msi-meg-x870e-godlike' }, gpu: { chip: 'rtx-5090', card: 'galax-hof-oc-lab', mount: 'horizontal' }, cooler: { id: 'asus-rog-ryujin-iii-extreme', lcd: 'clock' }, fans: { id: 'phanteks-d30-120-d-rgb' }, cables: { a: '#17181b', b: '#c99a3c' }, rgb: RGB('static', '#ffb52e', '#fff1c9'), scene: { id: 'studio' } } },

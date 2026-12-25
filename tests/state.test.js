@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as D from '../src/data/index.js';
-import { DEFAULTS, sanitize, encode, decode, fix, power, PRESETS, applyPreset, randomBuild } from '../src/state.js';
+import { DEFAULTS, sanitize, relight, encode, decode, fix, power, PRESETS, applyPreset, randomBuild } from '../src/state.js';
 import { computeLayout, radFits } from '../src/parts/layout.js';
 import { VOICE, REC, REC_OF, LAP, lapVoice, trim, render, voiceOf } from '../src/core/keysound.js';
 import { kbSpec } from '../src/parts/kb-layout.js';
@@ -104,4 +104,9 @@ test('ผังแป้นโน้ตบุ๊กไม่มีปุ่ม�
 test('โหมดโน้ตบุ๊ก วางของบนโต๊ะได้ครบ ไม่ล้นและไม่ชนกัน', () => {
   const base = sanitize({}); const check = (s, id) => { fix(s, 'x'); const L = computeSetup(s), [x0, z0, x1, z1] = L.rect; assert.ok([L.cx, L.cz, ...L.mouse.p, ...L.pad.p].every(Number.isFinite), id); assert.ok(L.uw / 2 <= x1 + 1 && -L.uw / 2 >= x0 - 1, `${id} เครื่อง`); assert.ok(L.mouse.p[0] + 34 <= x1 && L.mouse.p[2] < z1, `${id} เมาส์`); if (L.kb) { assert.ok(L.kb.p[0] - L.kb.w / 2 >= x0, `${id} แป้น`); assert.ok(L.kb.p[2] + L.kb.d / 2 <= z1, `${id} แป้นหน้า`); if (s.mode === 'lap') assert.ok(L.kb.p[2] - L.kb.d / 2 >= L.ud / 2 - 1, `${id} แป้นชนเครื่อง ${L.kb.p[2] - L.kb.d / 2 - L.ud / 2}`); } if (s.mode === 'lap') assert.ok(-L.ud / 2 >= z0 - 1, `${id} หลังเครื่องล้น`); };
   for (const k of D.DESKS) for (const on of [true, false]) for (const padSize of ['s', 'l', 'xl']) { for (const m of D.LAPTOPS) { const s = copy(base); s.mode = 'lap'; s.lap.id = m.id; s.setup.desk = k.id; s.setup.padSize = padSize; s.kb.on = on; check(s, `${m.id} ${k.id} ${on} ${padSize}`); } }
+});
+test('ค่าแสงเริ่มต้นและการเปลี่ยนชุดเก่า', () => {
+  const s = sanitize({}); assert.deepEqual([s.scene.expo, s.scene.bloom, s.rgb.all.speed, s.rgb.all.bright], [0.7, 0, 0.2, 0.4]);
+  const o = relight(sanitize({ scene: { expo: 1, bloom: 0.3 }, rgb: { all: { speed: 1, bright: 0.9 } } })); assert.deepEqual([o.scene.expo, o.scene.bloom, o.rgb.all.speed, o.rgb.all.bright], [0.7, 0.3, 0.2, 0.9]);
+  for (const x of D.MICE) assert.ok(x.shape !== 'magic' || x.brand === 'Apple', x.id); assert.ok(D.MICE.length > 55);
 });
