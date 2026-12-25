@@ -7,6 +7,7 @@ import { MONITORS, MICE, PADS, DESKS, DESK_H, screenSize, byId } from '../data/i
 import { computeSetup } from './setup-layout.js';
 import { shaderScreen, isShader, specTexture, imageTexture, padTexture } from './screens.js';
 import { buildMouse } from './mouse.js';
+import { buildAppleDisplay } from './mac.js';
 import { buildKeyboard, buildWire, LIFT } from './keyboard.js';
 import { kbSpec } from './kb-layout.js';
 import { TypeScreen } from './type-screen.js';
@@ -121,15 +122,18 @@ export class Setup {
     const t = kind === 'image' ? imageTexture(img, m.asp) : specTexture(m.asp, info, a, b), mat = new THREE.MeshBasicMaterial({ map: t }); return { mat, own: [t, mat], dim: mat };
   }
   update(s, { info = [], img = null, n = 0 } = {}) {
-    const u = s.setup, q = s.kb, J = JSON.stringify; this.root.visible = u.on; const W = 0.01, wide = () => clips.pc.value.set(-999, -999, 999, 999);
-    if (!u.on) { wide(); this.L = null; return null; }
-    const L = this.L = computeSetup(s), m = byId(MONITORS, u.monitor), p = byId(PADS, u.pad), k = byId(DESKS, u.desk), ms = byId(MICE, u.mouse);
+    const u = s.setup, q = s.kb, J = JSON.stringify, bench = s.mode !== 'pc', on = u.on || bench; this.root.visible = on; this.host = null; const W = 0.01, wide = () => clips.pc.value.set(-999, -999, 999, 999);
+    if (!on) { wide(); this.L = null; return null; }
+    const L = this.L = computeSetup(s), m = byId(MONITORS, bench ? s.mac.display : u.monitor), p = byId(PADS, u.pad), k = byId(DESKS, u.desk), ms = byId(MICE, u.mouse);
     clips.desk.value.set(...L.rect.map((v) => v * W)); if (L.onDesk) clips.pc.value.copy(clips.desk.value); else wide();
     const top = u.top || k.top, dk = this.put('desk', J([k.id, L.w, top, top === 'custom' && u.topHex, u.legs]), () => ({ group: buildDesk(k, L.w, top, u.topHex, u.legs || k.metal) })); dk.group.position.set(L.cx, L.top, L.cz);
-    const back = Math.round(L.mons[0].p[2] - (L.cz - L.d / 2)), a = s.rgb.all.a, b = s.rgb.all.b;
-    const mk = J([m.id, u.monColor, u.stand, u.count, u.bar, u.halo, back, u.screen, u.screen === 'spec' && [info, a, b], u.screen === 'image' && n]);
-    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = buildMonitor(m, { color: u.monColor, arm: u.stand === 'arm', back, smat: sc.mat, bar: u.bar, halo: u.halo }); g.add(one); if (u.count === 2) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim, smat: sc.mat }; });
-    mo.group.children.forEach((g, i) => { g.position.set(...L.mons[i].p); g.rotation.y = L.mons[i].ry; }); this.dim = mo.dim; this.curve = m.r; this.asp = m.asp;
+    const a = s.rgb.all.a, b = s.rgb.all.b; this.dim = null;
+    if (L.mons.length) {
+    const back = Math.round(L.mons[0].p[2] - (L.cz - L.d / 2)), two = !bench && u.count === 2, arm = !bench && u.stand === 'arm', mc = bench ? s.mac.dispHex : u.monColor;
+    const mk = J([m.id, mc, arm, two, u.bar, u.halo, back, u.screen, u.screen === 'spec' && [info, a, b], u.screen === 'image' && n]);
+    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = m.foot === 'apple' ? buildAppleDisplay(m, ...screenSize(m), { color: mc, smat: sc.mat, back }) : buildMonitor(m, { color: mc, arm, back, smat: sc.mat, bar: u.bar, halo: u.halo }); g.add(one); if (two) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim, smat: sc.mat }; });
+    mo.group.children.forEach((g, i) => { g.position.set(...L.mons[i].p); g.rotation.y = L.mons[i].ry; }); this.dim = mo.dim; this.curve = m.r; this.asp = m.asp; mo.asp = m.asp; this.host = mo;
+    } else this.drop('monitor');
     const art = u.padArt || p.art, pa = u.padA || p.a, pb = u.padB || p.b, pd = this.put('pad', J([p.id, L.pad.w, L.pad.d, art, pa, pb]), () => buildPad(p, L, art, pa, pb)); pd.group.position.set(...L.pad.p);
     const mu = this.put('mouse', J([ms.id, u.mouseColor, u.grip]), () => { const o = buildMouse(ms, u.mouseColor, u.grip), g = new THREE.Group(), B = new Builder(); shadow(B, ms.dims[1] * 1.12, ms.dims[0] * 1.08, [0, 0.35, 0]); g.add(o.group, B.build()); return { group: g }; }); mu.group.position.set(...L.mouse.p); mu.group.rotation.y = L.mouse.ry;
     if (ms.wired) { const [x, y, z] = L.mouse.p, e = L.cz - L.d / 2, x2 = x + 60; this.put('cable', J([ms.id, x, y, z, e, u.mouseColor]), () => { const B = new Builder(); B.add(tube([[x + 3, y + 9, z - ms.dims[0] / 2 + 3], [x + 10, y + 4, z - ms.dims[0] / 2 - 50], [x + 46, L.top + 6, L.pad.p[2] - L.pad.d / 2 + 20], [x2 + 30, L.top + 3, L.pad.p[2] - L.pad.d / 2 - 40], [x2, L.top + 3, e + 60], [x2, L.top + 2, e + 6], [x2, L.top - 60, e - 8]], 1.9, 70, 7), plastic(u.mouseColor || '#17181b', 0.7)); const g = B.build('cable'); return { group: g }; }).group.userData.part = 'mouse'; } else this.drop('cable');
@@ -142,18 +146,18 @@ export class Setup {
   }
   drop(k) { if (this.slots[k]) { this.free(this.slots[k]); delete this.slots[k]; } }
   /* สลับภาพบนจอเป็นหน้ากระดาษที่พิมพ์อยู่ โดยไม่ต้องสร้างจอใหม่ */
-  typing(on) { this.type = on; const mo = this.slots.monitor; if (!mo) return; if (on) { this.page ||= new TypeScreen(); this.page.fit(this.asp); } const to = on ? this.page.mat : mo.smat; mo.group.traverse((o) => { if (o.material === mo.smat || (this.page && o.material === this.page.mat)) o.material = to; }); }
+  typing(on) { this.type = on; const mo = this.host; if (!mo) return; if (on) { this.page ||= new TypeScreen(); this.page.fit(mo.asp); } const to = on ? this.page.mat : mo.smat; mo.group.traverse((o) => { if (o.material === mo.smat || (this.page && o.material === this.page.mat)) o.material = to; }); }
   /* ตอนแยกชิ้นให้เหลือแต่โต๊ะ จะได้ไม่บังชิ้นส่วน */
   clear(v) { for (const k in this.slots) if (k !== 'desk') this.slots[k].group.visible = !v; }
   tick(dt = 0) { this.rig?.tick(dt); if (this.type) this.page.mat.color.setScalar(zones.desk.u.uPower.value); if (this.dim) { const z = zones.desk.u, k = 0.95 * z.uPower.value; this.dim.color.setScalar(k); } }
   focus(cat) {
-    const L = this.L; if (!L) return null; const V = (p) => new THREE.Vector3(...p).multiplyScalar(0.01), f = L.box, w = f.x1 - f.x0;
+    const L = this.L; if (!L) return null; const V = (p) => new THREE.Vector3(...p).multiplyScalar(0.01), f = cat === 'all' && L.view ? L.view : L.box, w = f.x1 - f.x0;
     if (cat === 'monitor') { const n = L.mons.length, mw = n === 2 ? L.fw * 2 : L.fw, c = [(L.mons[0].p[0] + L.mons[n - 1].p[0]) / 2, L.mons[0].p[1] - 40, L.mons[0].p[2]]; return { target: V(c), dir: new THREE.Vector3(0.36 * L.side * -1, 0.13, 1), size: [mw * (this.curve ? 1.24 : 1.12), L.sh + 210] }; }
     if (cat === 'mouse') return { target: V([L.mouse.p[0], L.mouse.p[1] + 14, L.mouse.p[2]]), dir: new THREE.Vector3(-0.62, 0.66, 0.9), size: [190, 160] };
     if (cat === 'keyboard' && L.kb) return { target: V([L.kb.p[0], L.kb.p[1] + 16, L.kb.p[2] + 6]), dir: new THREE.Vector3(-0.34, 0.86, 1), size: [L.kb.w * 1.16, L.kb.d * 1.7] };
     if (cat === 'pad') return { target: V(L.pad.p), dir: new THREE.Vector3(0.12, 0.95, 0.8), size: [L.pad.w * 1.12, L.pad.d * 1.2] };
     if (cat === 'desk') return { target: V([L.cx, (L.floor + f.y1) / 2, L.cz]), dir: new THREE.Vector3(-0.42 * L.side, 0.22, 1), size: [L.w * 1.2, (f.y1 - L.floor) * 1.16] };
-    return { target: V([(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2]), dir: null, size: [w * 1.04, (f.y1 - f.y0) * 1.12] };
+    return { target: V([(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2]), dir: L.view ? new THREE.Vector3(-0.3 * L.side, L.tilt, 1) : null, size: [w * 1.06, (f.y1 - f.y0) * 1.16] };
   }
 }
 
