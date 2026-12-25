@@ -19,6 +19,7 @@ const PROFILE = {
   sa: { h: [14.2, 14.2, 12.6, 11.9, 12.6, 12.6], a: [12, 12, 6, 0, -7, -7], top: 5.6, back: 0.4, dish: 1.2, sph: true, r: 2.2, e: 0.8 },
   mda: { h: [11, 11, 9.6, 9, 9.6, 9.6], a: [9, 9, 4, 0, -5, -5], top: 3.9, back: 0.3, dish: 0.9, sph: true, r: 3, e: 1 },
   xda: { h: [8.6, 8.6, 8.6, 8.6, 8.6, 8.6], a: [0, 0, 0, 0, 0, 0], top: 3.4, back: 0, dish: 0.7, sph: true, r: 3, e: 1 },
+  lap: { h: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5], a: [0, 0, 0, 0, 0, 0], top: 0.7, back: 0, dish: 0.22, sph: true, r: 1.9, e: 0.25 },
   low: { h: [4.4, 4.4, 4.4, 4.4, 4.4, 4.4], a: [0, 0, 0, 0, 0, 0], top: 2.6, back: 0, dish: 0.45, sph: true, r: 2.2, e: 0.6 },
 };
 const ARC = 4, EDGE = 3, RING = 4 * (ARC + EDGE);
@@ -29,8 +30,8 @@ function ring(hx, hz, r) {
   return o;
 }
 /* คีย์แคปหนึ่งขนาด: ผิวต่อเนื่องจากฐาน ผ่านขอบมน ถึงแอ่งนิ้ว */
-function capShape(w, d, row, pf, space) {
-  const P = PROFILE[pf], hx = w * U / 2 - 0.45, hz = d * U / 2 - 0.45, H = P.h[row], tan = Math.tan(P.a[row] * Math.PI / 180), tx = hx - P.top / 2, tz = hz - P.top / 2, off = -P.back, pos = [], top = [], N = RING;
+function capShape(w, d, row, pf, space, pitch = U, gap = 0.45) {
+  const P = PROFILE[pf], hx = w * pitch / 2 - gap, hz = d * pitch / 2 - gap, H = P.h[row], tan = Math.tan(P.a[row] * Math.PI / 180), tx = hx - P.top / 2, tz = hz - P.top / 2, off = -P.back, pos = [], top = [], N = RING;
   const topY = (x, z) => { const u = x / tx, v = (z - off) / tz, g = d > 1.5 ? 0.3 : 1; const dish = space ? -0.7 * (v * v - 0.4) : P.sph ? P.dish * (Math.max(0, (Math.abs(x) - tx + 6.5) / 6.5) ** 2 * 0.5 + v * v * 0.5 * g) : P.dish * Math.max(0, (Math.abs(x) - Math.max(0, tx - 6.6)) / 6.6) ** 2; void u; return H - tan * (z - off) + dish - P.dish * 0.5; };
   const put = (rg, f, t) => { for (const [x, z] of rg) { const [a, b, c] = f(x, z); pos.push(a, b, c); top.push(t); } };
   // ผนังข้าง: ไล่จากฐานขึ้นไปใต้ขอบ
@@ -55,7 +56,7 @@ function legendTexture(sp, renderer) {
   const put = (t, x, y, size, ax = 'left', ay = 'top') => { const mark = /^[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]$/.test(t); c.font = `600 ${size}px "IBM Plex Sans Thai", sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const s = mark ? '\u00a0' + t : t, m = c.measureText(s), l = -m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent; const w = r - l, h = a + d; c.fillText(s, x - l - (ax === 'center' ? w / 2 : ax === 'right' ? w : 0), y + a - (ay === 'middle' ? h / 2 : ay === 'bottom' ? h : 0)); };
   if (sp.legend !== 'none') sp.keys.forEach((k, i) => {
     if (i + 1 >= GRID[0] * GRID[1]) return; const x0 = ((i + 1) % GRID[0]) * px, y0 = Math.floor((i + 1) / GRID[0]) * px, q = px / 100; c.save(); c.beginPath(); c.rect(x0 + 2, y0 + 2, px - 4, px - 4); c.clip(); c.translate(x0, y0); c.scale(q, q);
-    const ch = chars(k.code), nm = KEY_NAMES[k.code], wide = k.w > 1.1, num = k.code.startsWith('Numpad') && ch;
+    const ch = chars(k.code), nm = sp.names?.[k.code] ?? KEY_NAMES[k.code], wide = k.w > 1.1, num = k.code.startsWith('Numpad') && ch;
     if (num) put(ch[0], 50, 48, 40, 'center', 'middle');
     else if (ch && k.code !== 'Space') {
       const letter = /^Key/.test(k.code), th = sp.legend === 'th' && ch[2];
@@ -75,7 +76,7 @@ vec3 kbLight(){ vec3 b=led(vU,vec3(vPk.x,-vPk.z*1.6,0.)); vec3 c=b;
   return c*uBright*uPower*uGlow*step(.001,uBright); }`;
 function keyed(mat, K, kind) {
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, zones.keyboard.u, K.u, { uPc: ledPc, uSh: K.shine });
+    Object.assign(s.uniforms, zones[K.zone || 'keyboard'].u, K.u, { uPc: ledPc, uSh: K.shine });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float aKey; uniform sampler2D uPress; uniform float uLift, uSpan; uniform mat4 uPc; varying vec3 vPk, vLoc; varying float vU; ${kind === 'cap' ? 'attribute vec4 aLeg; attribute vec3 aTop; attribute vec3 aInk; varying vec4 vLeg; varying vec3 vTop, vInk;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -95,7 +96,7 @@ function keyed(mat, K, kind) {
   mat.customProgramCacheKey = () => 'kb-' + kind; return mat;
 }
 /* แสงใต้ปุ่ม: สว่างใต้สวิตช์แล้วจางออก */
-function glowMask(sp, Z) { const k = 2.4, [cv, c] = canvas(Math.ceil(Z.W * k), Math.ceil(Z.H * k)); c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'lighter'; for (const q of sp.keys) { const n = q.w > 3 ? 5 : q.w >= 1.75 ? 2 : 1; for (let i = 0; i < n; i++) { const x = (q.x + q.w * (i + 0.5) / n) * U * k, y = (q.y + q.h / 2) * U * k, r = 15 * k, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.5, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } } const t = new THREE.CanvasTexture(cv); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }
+function glowMask(sp, Z) { const U = Z.P || 19.05, k = 2.4, [cv, c] = canvas(Math.ceil(Z.W * k), Math.ceil(Z.H * k)); c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'lighter'; for (const q of sp.keys) { const n = q.w > 3 ? 5 : q.w >= 1.75 ? 2 : 1; for (let i = 0; i < n; i++) { const x = (q.x + q.w * (i + 0.5) / n) * U * k, y = (q.y + q.h / 2) * U * k, r = 15 * k, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.5, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } } const t = new THREE.CanvasTexture(cv); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }
 
 /* ---------- ตัวเคส ---------- */
 /* ผิวระหว่างวงสองวง แนวฉากเรียบตามเส้นรอบวง */
@@ -106,27 +107,40 @@ const grow = (pts, e) => pts.map((p, i) => { const n = pts.length, a = pts[(i + 
 function holePath(pts, r) { const h = new THREE.Path(), n = pts.length; pts.forEach((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), s = [p[0] + (a[0] - p[0]) / la * r, p[1] + (a[1] - p[1]) / la * r], t = [p[0] + (b[0] - p[0]) / lb * r, p[1] + (b[1] - p[1]) / lb * r]; if (i) h.lineTo(...s); else h.moveTo(...s); h.quadraticCurveTo(...p, ...t); }); h.closePath(); return h; }
 class Wire extends THREE.Curve { constructor(p) { super(); this.c = new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0.5); this.arcLengthDivisions = p.length * 6; } getPoint(t, o) { return this.c.getPoint(t, o); } }
 
+/* คีย์แคปทั้งชุดรวมเป็นเมชเดียว ใช้ร่วมกันทั้งคีย์บอร์ดแยกและแป้นโน้ตบุ๊ก */
+function capMesh(sp, { W, H, P = U }, { u, gap, own, side = 0.45, zone }) {
+  const shapes = new Map(), list = sp.keys.map((k) => { const id = `${k.w}|${k.h}|${k.row}|${k.code === 'Space'}`; if (!shapes.has(id)) shapes.set(id, capShape(k.w, k.h, k.row, sp.profile, k.code === 'Space', P, side)); return shapes.get(id); });
+  const nv = list.reduce((q, s) => q + s.pos.length / 3, 0), ni = list.reduce((q, s) => q + s.idx.length, 0), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), inkA = new Float32Array(nv * 3), legA = new Float32Array(nv * 4), topA = new Float32Array(nv * 3), keyA = new Float32Array(nv), idx = new Uint32Array(ni), C = new THREE.Color(), D = new THREE.Color(); let vo = 0, io = 0;
+  sp.keys.forEach((k, i) => {
+    const s = list[i], c = s.pos.length / 3, x = (k.x + k.w / 2) * P - W / 2, z = (k.y + k.h / 2) * P - H / 2, hx = capColor(sp, k.code); C.set(calm(hx, 0.6)); if (isLight(hx)) C.multiplyScalar(0.86); D.set(legColor(sp, k.code)); if (sp.paint[k.code]) D.set(isLight(hx) ? '#2a2c31' : '#e6e8ec'); if (isLight('#' + D.getHexString())) D.multiplyScalar(0.72);
+    k.p = [x, z]; const wide = k.w > 1.1, S = P - PROFILE[sp.profile].top - 0.6 - (side - 0.45) * 2, lx = wide && !chars(k.code) ? -s.tx + S / 2 : 0, gx = (i + 1) % GRID[0], gy = Math.floor((i + 1) / GRID[0]);
+    for (let j = 0; j < c; j++) { const v = vo + j, X = s.pos[j * 3], Y = s.pos[j * 3 + 1], Q = s.pos[j * 3 + 2]; pos.set([X + x, Y + gap, Q + z], v * 3); nor.set([s.nor[j * 3], s.nor[j * 3 + 1], s.nor[j * 3 + 2]], v * 3); col.set([C.r, C.g, C.b], v * 3); inkA.set([D.r, D.g, D.b], v * 3); legA.set([(X - lx) / S + 0.5, (Q - s.off) / S + 0.5, gx, gy], v * 4); topA.set([s.top[j], Y / s.H, 0], v * 3); keyA[v] = i; }
+    for (const q of s.idx) idx[io++] = q + vo; vo += c;
+  });
+  const cg = new THREE.BufferGeometry(); for (const [nm, arr, sz] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['aInk', inkA, 3], ['aLeg', legA, 4], ['aTop', topA, 3], ['aKey', keyA, 1]]) cg.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); cg.setIndex(new THREE.BufferAttribute(idx, 1)); cg.computeBoundingSphere();
+  const shine = { value: new THREE.Vector2(sp.shine === 'legend' ? 1 : sp.shine === 'pudding' ? 0.35 : 0, sp.shine === 'pudding' ? 0.8 : 0) }, cm = keyed(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sp.profile === 'sa' ? 0.38 : 0.58, metalness: 0 }), { u, shine, zone }, 'cap'), caps = new THREE.Mesh(cg, cm); caps.name = 'caps'; own.push(cm); return { caps, keyA };
+}
+/* ข้อมูลการกดหนึ่งพิกเซลต่อหนึ่งปุ่ม และค่าที่เชดเดอร์ใช้ร่วมกัน */
+function pressData(sp, W, own) {
+  const press = new Float32Array(128 * 4), pt = new THREE.DataTexture(press, 128, 1, THREE.RGBAFormat, THREE.FloatType); pt.needsUpdate = true; const hits = Array.from({ length: HITS }, () => new THREE.Vector4(0, 0, 9, 0)), leg = legendTexture(sp); own.push(pt, leg);
+  return { press, pt, hits, u: { uPress: { value: pt }, uLift: { value: 0 }, uSpan: { value: W }, uHits: { value: hits }, uReact: { value: 0 }, uGlow: { value: sp.led ? 1 : 0 }, uLeg: { value: leg } } };
+}
+/* แป้นโน้ตบุ๊ก: ปุ่มเตี้ยเรียบในร่อง แสงลอดตัวอักษรและรอบปุ่ม จุดกำเนิดอยู่กลางร่องที่ระดับพื้นร่อง */
+export function buildLapKeys(sp, zone = 'laptop') {
+  const own = [], Z = { W: sp.L.w * sp.P, H: sp.L.h * sp.P, P: sp.P }, D = pressData(sp, Z.W, own), mask = glowMask(sp, Z), root = new THREE.Group(); own.push(mask);
+  const { caps, keyA } = capMesh(sp, Z, { u: D.u, gap: 0.9, own, side: 1.15, zone }); root.add(caps);
+  const pm = new THREE.MeshStandardMaterial({ color: sp.well, roughness: 0.6, metalness: 0 }), dg = new THREE.PlaneGeometry(Z.W + 1.6, Z.H + 1.6); dg.rotateX(-Math.PI / 2); dg.setAttribute('aKey', new THREE.BufferAttribute(new Float32Array(4).fill(127), 1)); keyed(pm, { zone, u: { ...D.u, uLeg: { value: mask } }, shine: { value: new THREE.Vector2(Z.W, Z.H) } }, 'deck'); own.push(pm); const deck = new THREE.Mesh(dg, pm); deck.position.y = 0.1; root.add(deck);
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#111' })), ck = sp.keys.find((k) => k.code === 'CapsLock'); lamp.position.set((ck.x + ck.w) * sp.P - Z.W / 2 - 3.2, 2.6, ck.y * sp.P - Z.H / 2 + 3.2); own.push(lamp.material); root.add(lamp);
+  return { group: root, own, rig: new Rig(sp, { ...D, caps, lamp, keyA }), Z };
+}
+
 export function buildKeyboard(sp, shadowTo) {
   const Z = kbSize(sp), { W, H, a } = Z, root = new THREE.Group(), tilt = new THREE.Group(), n = sp.keys.length, own = [], cz = (Z.mf - Z.mb) / 2, cs = Math.cos(a), sn = Math.sin(a), lift = Z.front + sn * (Z.d / 2);
   tilt.rotation.x = a; tilt.position.y = lift; root.add(tilt);
   const lite = isLight(sp.body), body = sp.mat === 'alu' ? paint(calm(sp.body, 0.72), 0.5) : sp.mat === 'acr' ? plastic(calm(sp.body, 0.7), 0.18) : plastic(calm(sp.body, 0.66), 0.5), acc = paint(shade(calm(sp.accent, 0.8), 0.8), 0.42), r = sp.frame ? 7 : 5, led = ledMat('keyboard', 'strip', { gain: 1.35 });
 
-  // ข้อมูลการกด หนึ่งพิกเซลต่อหนึ่งปุ่ม
-  const press = new Float32Array(128 * 4), pt = new THREE.DataTexture(press, 128, 1, THREE.RGBAFormat, THREE.FloatType); pt.needsUpdate = true; own.push(pt);
-  const hits = Array.from({ length: HITS }, () => new THREE.Vector4(0, 0, 9, 0)), leg = legendTexture(sp), mask = glowMask(sp, Z); own.push(leg, mask);
-  const u = { uPress: { value: pt }, uLift: { value: 0 }, uSpan: { value: W }, uHits: { value: hits }, uReact: { value: 0 }, uGlow: { value: sp.led ? 1 : 0 }, uLeg: { value: leg } };
-
-  // คีย์แคปทั้งชุดรวมเป็นเมชเดียว
-  const gap = sp.low ? 3.2 : 6.2, shapes = new Map(), list = sp.keys.map((k) => { const id = `${k.w}|${k.h}|${k.row}|${k.code === 'Space'}`; if (!shapes.has(id)) shapes.set(id, capShape(k.w, k.h, k.row, sp.profile, k.code === 'Space')); return shapes.get(id); });
-  const nv = list.reduce((q, s) => q + s.pos.length / 3, 0), ni = list.reduce((q, s) => q + s.idx.length, 0), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), inkA = new Float32Array(nv * 3), legA = new Float32Array(nv * 4), topA = new Float32Array(nv * 3), keyA = new Float32Array(nv), idx = new Uint32Array(ni), C = new THREE.Color(), D = new THREE.Color(); let vo = 0, io = 0;
-  sp.keys.forEach((k, i) => {
-    const s = list[i], c = s.pos.length / 3, x = (k.x + k.w / 2) * U - W / 2, z = (k.y + k.h / 2) * U - H / 2, hx = capColor(sp, k.code); C.set(calm(hx, 0.6)); if (isLight(hx)) C.multiplyScalar(0.86); D.set(legColor(sp, k.code)); if (sp.paint[k.code]) D.set(isLight(hx) ? '#2a2c31' : '#e6e8ec'); if (isLight('#' + D.getHexString())) D.multiplyScalar(0.72);
-    k.p = [x, z]; const wide = k.w > 1.1, S = U - PROFILE[sp.profile].top - 0.6, lx = wide && !chars(k.code) ? -s.tx + S / 2 : 0, gx = (i + 1) % GRID[0], gy = Math.floor((i + 1) / GRID[0]);
-    for (let j = 0; j < c; j++) { const v = vo + j, X = s.pos[j * 3], Y = s.pos[j * 3 + 1], Q = s.pos[j * 3 + 2]; pos.set([X + x, Y + gap, Q + z], v * 3); nor.set([s.nor[j * 3], s.nor[j * 3 + 1], s.nor[j * 3 + 2]], v * 3); col.set([C.r, C.g, C.b], v * 3); inkA.set([D.r, D.g, D.b], v * 3); legA.set([(X - lx) / S + 0.5, (Q - s.off) / S + 0.5, gx, gy], v * 4); topA.set([s.top[j], Y / s.H, 0], v * 3); keyA[v] = i; }
-    for (const q of s.idx) idx[io++] = q + vo; vo += c;
-  });
-  const cg = new THREE.BufferGeometry(); for (const [nm, arr, sz] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['aInk', inkA, 3], ['aLeg', legA, 4], ['aTop', topA, 3], ['aKey', keyA, 1]]) cg.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); cg.setIndex(new THREE.BufferAttribute(idx, 1)); cg.computeBoundingSphere();
-  const shine = { value: new THREE.Vector2(sp.shine === 'legend' ? 1 : sp.shine === 'pudding' ? 0.35 : 0, sp.shine === 'pudding' ? 0.8 : 0) }, cm = keyed(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sp.profile === 'sa' ? 0.38 : 0.58, metalness: 0 }), { u, shine }, 'cap'), caps = new THREE.Mesh(cg, cm); caps.name = 'caps'; own.push(cm); tilt.add(caps);
+  const { press, pt, hits, u } = pressData(sp, W, own), mask = glowMask(sp, Z); own.push(mask);
+  const gap = sp.low ? 3.2 : 6.2, { caps, keyA } = capMesh(sp, Z, { u, gap, own }); tilt.add(caps);
 
   // สวิตช์และก้านสวิตช์ ก้านขยับตามปุ่ม
   const swm = (g, color, glow, kind, rough = 0.35) => { const m = keyed(new THREE.MeshStandardMaterial({ color: isLight(color) ? shade(color, 0.6) : color, roughness: rough, metalness: 0 }), { u, shine: { value: new THREE.Vector2(glow, 0) } }, kind); own.push(m); const o = new THREE.Mesh(g, m); tilt.add(o); return o; };
@@ -175,7 +189,7 @@ export function buildWire(sp, [x, y, z], edge, drop) {
 
 /* ---------- การขยับปุ่ม ---------- */
 export class Rig {
-  constructor(sp, o) { Object.assign(this, o); this.sp = sp; this.map = new Map(sp.keys.map((k, i) => [k.code, i])); this.travel = sp.low ? 2.6 : 3.7; const n = sp.keys.length; this.x = new Float32Array(n); this.v = new Float32Array(n); this.down = new Uint8Array(n); this.live = false; this.h = 0; this.lift = 0; this.liftTo = 0; }
+  constructor(sp, o) { Object.assign(this, o); this.sp = sp; this.map = new Map(sp.keys.map((k, i) => [k.code, i])); this.travel = sp.travel || (sp.low ? 2.6 : 3.7); const n = sp.keys.length; this.x = new Float32Array(n); this.v = new Float32Array(n); this.down = new Uint8Array(n); this.live = false; this.h = 0; this.lift = 0; this.liftTo = 0; }
   /* คืนข้อมูลปุ่มที่มีบนผังนี้ ถ้าไม่มีให้หาปุ่มที่ใกล้เคียง */
   find(code) { const i = this.map.get(code) ?? this.map.get({ NumpadEnter: 'Enter', NumpadAdd: 'Equal', NumpadSubtract: 'Minus', NumpadDecimal: 'Period', NumpadDivide: 'Slash', NumpadMultiply: 'Digit8', MetaRight: 'MetaLeft', IntlBackslash: 'Backslash', IntlRo: 'Slash' }[code] || (/^Numpad\d$/.test(code) ? `Digit${code[6]}` : /^F\d$/.test(code) ? `Digit${code[1]}` : '')); return i === undefined ? -1 : i; }
   set(i, v) { if (i < 0 || this.down[i] === +v) return false; this.down[i] = +v; this.live = true; if (v) { const k = this.sp.keys[i]; this.hits[this.h].set(k.p[0], k.p[1], 0, 1); this.h = (this.h + 1) % HITS; } return true; }
