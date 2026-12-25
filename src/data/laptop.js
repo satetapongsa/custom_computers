@@ -1,6 +1,6 @@
 import { slug } from './util.js';
 
-/* ---------- ชิปโน้ตบุ๊กและ Mac ----------
+/* ---------- ชิปโน้ตบุ๊ก ----------
    watt กำลังไฟสูงสุดโดยประมาณ, pt คะแนนเทียบความแรงใช้จัดอันดับ */
 const C = (name, brand, cores, watt, pt) => ({ id: slug(name), name, brand, cores, watt, pt, spec: `${cores} คอร์ · สูงสุดราว ${watt}W` });
 export const LAP_CPUS = [
@@ -17,7 +17,7 @@ const T = ['256GB', '512GB', '1TB', '2TB', '4TB', '8TB', '16TB'], span = (a, b) 
 const A = (id, name, cores, gpu, rams, watt, pt) => ({ id, name, brand: 'Apple', cores, gpu, rams, watt, pt, spec: `ซีพียู ${cores} คอร์ · จีพียู ${gpu} คอร์` });
 export const APPLE_CHIPS = [
   A('a18-pro', 'A18 Pro', 6, 5, [8], 15, 34), A('m5', 'M5', 10, 10, [16, 24, 32], 30, 55), A('m6', 'M6', 12, 12, [16, 24, 32], 40, 63), A('m5-pro', 'M5 Pro', 18, 20, [24, 48, 64], 75, 82),
-  A('m5-max-32', 'M5 Max (จีพียู 32 คอร์)', 18, 32, [36], 110, 96), A('m5-max-40', 'M5 Max (จีพียู 40 คอร์)', 18, 40, [48, 64, 128], 130, 104), A('m5-ultra-64', 'M5 Ultra (จีพียู 64 คอร์)', 30, 64, [96, 256], 230, 140), A('m5-ultra-80', 'M5 Ultra (จีพียู 80 คอร์)', 36, 80, [96, 256, 512], 270, 156),
+  A('m5-max-32', 'M5 Max (จีพียู 32 คอร์)', 18, 32, [36], 110, 96), A('m5-max-40', 'M5 Max (จีพียู 40 คอร์)', 18, 40, [48, 64, 128], 130, 104),
 ];
 
 /* ---------- โน้ตบุ๊ก ----------
@@ -31,11 +31,11 @@ const HX = ['core-ultra-9-290hx-plus', 'core-ultra-9-275hx'], HX7 = ['core-ultra
 const rog = { lid: 'slash', lit: true, accent: '#a81f2e' }, thin = { slots: 0, kind: 'บางเบาเล่นเกม', metal: true, spk: true }, work = { slots: 0, kind: 'ทำงานทั่วไป', metal: true, white: true, gpus: igp, rams: [16, 32], ssds: span('512GB', '2TB') };
 const SIL = ['เงิน', '#d3d5d8'], SPB = ['ดำสเปซแบล็ก', '#2e2f32'], mac = { apple: ['m5'], colors: [SIL, SPB], lay: 'mac', lid: 'apple', metal: true, white: true, slots: 0, spk: true, keys: '#111214', kind: 'MacBook', cam: 'notch' };
 export const LAPTOPS = [
-  L('Apple', 'MacBook Pro 16 PROLED XDR', 16.3, 'MBP16X', 120, 'OLED ซ้อนสองชั้น จอสัมผัส', [355.6, 244.3, 16], { ...mac, apple: ['m5-pro', 'm5-max-32', 'm5-max-40'], ssds: span('1TB', '16TB'), cam: 'island', lit: true }),
-  L('Apple', 'MacBook Pro 14 PROLED XDR', 14.2, 'MBP14X', 120, 'OLED ซ้อนสองชั้น จอสัมผัส', [311, 216.4, 15], { ...mac, apple: ['m5-pro', 'm5-max-32', 'm5-max-40'], ssds: span('1TB', '16TB'), cam: 'island', lit: true }),
+  L('Apple', 'MacBook Pro 16 PROLED XDR', 16.3, 'MBP16X', 120, 'OLED ซ้อนสองชั้น จอสัมผัส', [355.6, 244.3, 16], { ...mac, apple: ['m5-pro', 'm5-max-32', 'm5-max-40'], ssds: span('1TB', '16TB'), cam: 'island', lit: true, kind: 'MacBook เรือธง' }),
+  L('Apple', 'MacBook Pro 14 PROLED XDR', 14.2, 'MBP14X', 120, 'OLED ซ้อนสองชั้น จอสัมผัส', [311, 216.4, 15], { ...mac, apple: ['m5-pro', 'm5-max-32', 'm5-max-40'], ssds: span('1TB', '16TB'), cam: 'island', lit: true, kind: 'MacBook เรือธง' }),
   L('Apple', 'MacBook Pro 14 (M6)', 14.2, 'MBP14', 120, 'Mini LED', [312.6, 221.2, 15.5], { ...mac, apple: ['m6'], fans: 1 }),
-  L('Apple', 'MacBook Air 15 (M5)', 15.3, 'AIR15', 60, 'IPS', [340.4, 237.6, 11.5], { ...mac, fans: 0, spk: false, colors: [['สกายบลู', '#c3d0dc'], SIL, ['สตาร์ไลต์', '#e4dccd'], ['มิดไนต์', '#2c333f']] }),
-  L('Apple', 'MacBook Air 13 (M5)', 13.6, 'AIR13', 60, 'IPS', [304.1, 215, 11.3], { ...mac, fans: 0, spk: false, colors: [['สกายบลู', '#c3d0dc'], SIL, ['สตาร์ไลต์', '#e4dccd'], ['มิดไนต์', '#2c333f']] }),
+  L('Apple', 'MacBook Air 15 (M5)', 15.3, 'AIR15', 60, 'IPS', [340.4, 237.6, 11.5], { ...mac, kind: 'MacBook ชิป M5', fans: 0, spk: false, colors: [['สกายบลู', '#c3d0dc'], SIL, ['สตาร์ไลต์', '#e4dccd'], ['มิดไนต์', '#2c333f']] }),
+  L('Apple', 'MacBook Air 13 (M5)', 13.6, 'AIR13', 60, 'IPS', [304.1, 215, 11.3], { ...mac, kind: 'MacBook ชิป M5', fans: 0, spk: false, colors: [['สกายบลู', '#c3d0dc'], SIL, ['สตาร์ไลต์', '#e4dccd'], ['มิดไนต์', '#2c333f']] }),
   L('Apple', 'MacBook Neo', 13, 'NEO', 60, 'IPS', [297.5, 206.4, 12.7], { ...mac, apple: ['a18-pro'], fans: 0, spk: false, cam: '', ssds: span('256GB', '512GB'), keys: '#e6e7e9', colors: [['ซิทรัส', '#dfe08a'], ['บลัช', '#eac3c4'], ['อินดิโก', '#4b5674'], SIL] }),
   L('ASUS', 'ROG Strix SCAR 18 (2026)', 18, '4K', 240, 'Mini LED', [399, 298, 27.5], { ...rog, cpus: HX, gpus: top3, rams: [32, 64, 128], lay: 'num', shelf: 26, bar: 'wrap', fans: 3 }), L('ASUS', 'ROG Strix SCAR 16', 16, '2.5K', 240, 'Mini LED', [354, 268, 26], { ...rog, cpus: HX, gpus: top3, rams: [32, 64], shelf: 24, bar: 'wrap', fans: 3 }), L('ASUS', 'ROG Strix G16', 16, '2.5K', 240, 'IPS', [354, 264, 26], { ...rog, cpus: [...HX7, 'ryzen-9-9955hx'], gpus: mid, shelf: 22, bar: 'front', colors: [['เทาเข้ม', '#2b2d32']] }), L('ASUS', 'ROG Zephyrus G16 (2026)', 16, '2.5K', 240, 'OLED', [354, 246, 16.4], { ...thin, ...rog, cpus: ['core-ultra-9-386h'], gpus: [...top3, 'rtx-5070-laptop'], rams: [32, 64], lid: 'line', colors: [['เทา', '#46484d'], ['ขาวแพลทินัม', '#dadbdc']] }), L('ASUS', 'ROG Zephyrus G14 (2026)', 14, '3K', 120, 'OLED', [311, 220, 16.1], { ...thin, ...rog, cpus: ['ryzen-ai-9-hx-470', 'core-ultra-9-386h'], gpus: ['rtx-5080-laptop', ...mid], rams: [32, 64], lid: 'line', colors: [['ขาวแพลทินัม', '#dadbdc'], ['เทา', '#46484d']] }), L('ASUS', 'TUF Gaming A16', 16, '2.5K', 165, 'IPS', [354, 269, 24], { cpus: ['ryzen-9-9955hx', 'ryzen-7-260'], gpus: mid, lay: 'num', shelf: 14, colors: [['เทาเหล็ก', '#4b4e54']], accent: '#8b8f98' }), L('ASUS', 'ProArt P16', 16, '4K', 120, 'OLED', [354.9, 246.9, 16.5], { ...thin, cpus: ['ryzen-ai-9-hx-370'], gpus: ['rtx-5090-laptop', 'rtx-5070-laptop', 'rtx-5060-laptop'], white: true, rams: [32, 64], accent: '#a98f5f' }), L('ASUS', 'Zenbook S 14', 14, '2.8K', 120, 'OLED', [310.3, 214.7, 12], { ...work, cpus: ['core-ultra-x9-388h', 'core-ultra-7-355'], colors: [['เทาซูมาเอีย', '#5c5f66'], ['ขาวสแกนดิ', '#d8d6d0']], lid: 'line', fans: 2 }),
   L('Razer', 'Blade 18 (2026)', 18, '4K', 240, 'IPS สองโหมด', [399.9, 275.4, 22], { ...thin, slots: 2, cpus: HX, gpus: top3, rams: [32, 64, 128], lit: true, accent: '#3bd23d', fans: 3 }), L('Razer', 'Blade 16 (2026)', 16, '2.5K', 240, 'OLED', [355, 250.5, 14.9], { ...thin, cpus: ['core-ultra-9-386h'], gpus: top3, rams: [32, 64], lit: true, accent: '#3bd23d' }), L('Razer', 'Blade 14', 14, '2.8K', 120, 'OLED', [310.7, 224.3, 15.7], { ...thin, cpus: ['ryzen-ai-9-365'], gpus: ['rtx-5070-laptop', 'rtx-5060-laptop'], rams: [16, 32, 64], lit: true, accent: '#3bd23d', colors: [['ดำ', K], ['เงินเมอร์คิวรี', '#cfd1d5']] }),
@@ -48,14 +48,5 @@ export const LAPTOPS = [
   L('Framework', 'Laptop 16', 16, '2.5K', 165, 'IPS', [356.6, 270, 18], { cpus: ['ryzen-ai-9-hx-370', 'ryzen-7-350'], gpus: ['rtx-5070-laptop', 'igp'], rams: [16, 32, 64, 96], lay: 'num', shelf: 20, metal: true, colors: [['เงิน', '#c6c8cc']], keys: '#17181b', kind: 'ถอดประกอบเอง', lid: 'gear' }), L('Dell', 'XPS 16 (2026)', 16, '3K', 120, 'OLED', [352, 237.5, 14.6], { ...work, cpus: ['core-ultra-x9-388h', 'core-ultra-7-355'], rams: [16, 32, 64], colors: [['กราไฟต์', '#3a3c41'], ['แพลทินัม', '#d3d5d8']] }), L('Samsung', 'Galaxy Book6 Ultra', 16, '2.8K', 120, 'OLED จอสัมผัส', [355.4, 248, 15.6], { ...work, cpus: ['core-ultra-9-386h', 'core-ultra-7-356h'], gpus: ['rtx-5070-laptop', 'rtx-5060-laptop'], rams: [16, 32, 64], colors: [['เทา', '#5b5e65']] }), L('Microsoft', 'Surface Laptop 15', 15, 'SURF', 120, 'IPS จอสัมผัส', [329, 239, 18.3], { ...work, cpus: ['snapdragon-x-elite'], rams: [16, 32, 64], keys: 'body', colors: [['แพลทินัม', '#cfd1d3'], ['ดำ', '#26272a']] }), L('LG', 'gram 17', 17, '2.5K', 144, 'IPS', [378.8, 258.8, 17.8], { ...work, cpus: ['core-ultra-7-355'], lay: 'num', colors: [['ขาว', '#e4e5e6'], ['ดำ', '#1d1e21']], metal: false }),
 ];
 
-/* ---------- เครื่องตั้งโต๊ะ Mac ---------- dims: กว้าง สูง ลึก */
-const M = (id, name, dims, chips, ssds, o = {}) => ({ id, brand: 'Apple', name, dims, chips, ssds, colors: [['เงิน', '#d6d8db']], fans: 2, r: 36, spec: `${dims.map((v) => v / 10).join(' × ')} ซม.`, ...o });
-export const MACS = [
-  M('mac-studio', 'Mac Studio', [197, 95, 197], ['m5-max-32', 'm5-max-40', 'm5-ultra-64', 'm5-ultra-80'], span('512GB', '16TB')),
-  M('mac-mini', 'Mac mini', [127, 50, 127], ['m6', 'm5-pro'], span('256GB', '8TB'), { fans: 1, r: 31 }),
-  M('imac-24', 'iMac 24', [547, 461, 147], ['m6'], span('256GB', '2TB'), { r: 14, spec: 'จอ 23.5" 4480×2520 ในตัว', colors: [['ฟ้า', '#5f8fb8'], ['เขียว', '#5d9c84'], ['ชมพู', '#d8707c'], ['เหลือง', '#e6b850'], ['ม่วง', '#7f78b8'], ['ส้ม', '#e08555'], ['เงิน', '#d6d8db']] }),
-];
-/* Ultra เริ่มที่ 1TB ส่วน M6 ใส่ได้ไม่เกิน 2TB */
-export const macSsds = (m, chip) => m.ssds.filter((z) => !(chip.startsWith('m5-ultra') && z === '512GB') && !(chip === 'm6' && T.indexOf(z) > 3) && !(m.id === 'mac-mini' && chip === 'm5-pro' && z === '256GB'));
 export const lapSsds = (m, chip) => (m.apple ? m.ssds.filter((z) => !(chip === 'm5-pro' && T.indexOf(z) > 5)) : m.ssds);
 export const ssdRank = (z) => T.indexOf(z);

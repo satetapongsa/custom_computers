@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Builder, cbox, disc, extr, rrect, plane, bladesGeo, revolve } from '../core/builder.js';
 import { plastic, metal, dark, label, pcbMat, gold, copper, chrome, finMat, carbon, gloss, alu, calm, clipShadow } from '../core/materials.js';
 
-/* ชิ้นส่วนที่โน้ตบุ๊กและ Mac ใช้ร่วมกัน หน่วยมิลลิเมตร แกน y ชี้ขึ้น */
+/* ชิ้นส่วนภายในโน้ตบุ๊ก หน่วยมิลลิเมตร แกน y ชี้ขึ้น */
 export const UP = [-Math.PI / 2, 0, 0], DOWN = [Math.PI / 2, 0, 0];
 let sh; export const shadow = (B, w, d, p) => B.add(plane(w * 1.5, d * 1.5), sh ||= clipShadow('desk', 0.7), { p, r: UP });
 /* แผ่นรูปทรงอิสระวางราบ พร้อมพิกัดลาย 0..1 ตามกรอบ */

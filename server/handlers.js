@@ -4,7 +4,7 @@ import { score, card } from '../src/score.js';
 import { checkName, nameKey } from '../src/net/names.js';
 import { passes } from '../src/net/pow.js';
 
-const MODES = ['pc', 'lap', 'mac'], SORT = { like: 'b.likes desc, b.score desc, b.id', score: 'b.score desc, b.likes desc, b.id', new: 'b.updated_at desc, b.id' }, PAGE = 20, BITS = 17, MAX_BODY = 16384, YEAR = 31536000;
+const MODES = ['pc', 'lap'], SORT = { like: 'b.likes desc, b.score desc, b.id', score: 'b.score desc, b.likes desc, b.id', new: 'b.updated_at desc, b.id' }, PAGE = 20, BITS = 17, MAX_BODY = 16384, YEAR = 31536000;
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const sha = (t) => createHash('sha256').update(t).digest('hex'), same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });

@@ -89,7 +89,7 @@ dl{display:grid;grid-template-columns:92px 1fr;gap:9px 12px}dt{color:var(--mu)}d
 .parts.pick button{grid-template-columns:1fr auto;border-radius:8px}.parts.pick small{color:var(--mu);font-size:12px;text-align:right}.parts.pick b{white-space:normal}.parts.pick button[aria-pressed=true]{background:#252a34;box-shadow:inset 3px 0 0 var(--live)}.parts i.nil{visibility:hidden}
 @media (max-width:1400px){.head h1{display:none}}
 @media (max-width:860px){.modes3 button{padding:0 9px}.tags small{display:none}.tags button{padding-left:26px}.tags button::before{width:20px}}
-[data-mode=lap] .pconly,[data-mode=mac] .pconly{display:none}
+[data-mode=lap] .pconly{display:none}
 
 /* กระดานอันดับและโปรไฟล์ */
 .toasts{border:0;padding:0;margin:0;background:none;inset:64px auto auto 50%;overflow:visible}

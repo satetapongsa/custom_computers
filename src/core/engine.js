@@ -27,7 +27,7 @@ export class Engine {
     new ResizeObserver(() => this.resize()).observe(el); this.last = performance.now(); this.onTick = [];
     r.setAnimationLoop((t) => this.frame(t));
   }
-  /* เครื่องที่กำลังจัดอยู่ เป็นเคสหรือโน้ตบุ๊กหรือ Mac */
+  /* เครื่องที่กำลังจัดอยู่ เป็นเคสหรือโน้ตบุ๊ก */
   get body() { return this.unit.root.visible ? this.unit : this.pc; }
   get bench() { return this.unit.root.visible; }
   /* ความละเอียดเต็มของจอที่กำลังใช้อยู่ */
@@ -77,7 +77,7 @@ export class Engine {
     const f = this.setup.focus(cat); if (!f) return false; const H = this.set?.hero, dir = (f.dir || new THREE.Vector3(...(H ? [H[0] * 0.8, Math.max(0.1, H[1]), H[2]] : [-0.2 * this.setup.L.side, 0.17, 1]))).clone().normalize();
     this.goto(f.target, f.target.clone().addScaledVector(dir, this.fit(f.size) + (cat === 'all' ? this.setup.L.d * (this.bench ? 0.0022 : 0.004) : 0))); return true;
   }
-  /* มุมของโน้ตบุ๊กและ Mac */
+  /* มุมของโน้ตบุ๊ก */
   frameUnit(name) { const c = this.unit.cam(name); if (!c) return false; this.turnTo(c.turn); this.goto(c.target, c.target.clone().addScaledVector(c.dir, this.fit(c.size) + c.size[0] * 0.0016)); return true; }
   view(name) {
     this.shown = name;
@@ -89,7 +89,7 @@ export class Engine {
   }
   /* หมุนตัวเครื่องแทนการอ้อมกล้อง เพราะด้านหลังโต๊ะเป็นผนังและด้านข้างเป็นจอ */
   turnTo(a) { const c = this.body.root.rotation.y, T = Math.PI * 2; this.turn = c + ((((a - c) % T) + T * 1.5) % T - Math.PI); }
-  focus(cat) { this.shown = cat; if (this.bench) { if (cat === 'macdisplay') { this.turnTo(0); this.frameSetup('monitor'); return; } if (this.frameUnit(cat)) return; if (!['mouse', 'pad', 'desk', 'keyboard'].includes(cat) || (cat === 'keyboard' && !this.get().kb.on)) return this.view('all'); this.turnTo(0); } if (['monitor', 'mouse', 'pad', 'desk', 'keyboard'].includes(cat)) { if (!this.frameSetup(cat)) this.view('hero'); return; } const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion.clone(); if (this.setup.L) { const a = f.dir.z < -0.5 ? Math.PI : 0; this.turnTo(a); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); } const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
+  focus(cat) { this.shown = cat; if (this.bench) { if (this.frameUnit(cat)) return; if (!['mouse', 'pad', 'desk', 'keyboard'].includes(cat) || (cat === 'keyboard' && !this.get().kb.on)) return this.view('all'); this.turnTo(0); } if (['monitor', 'mouse', 'pad', 'desk', 'keyboard'].includes(cat)) { if (!this.frameSetup(cat)) this.view('hero'); return; } const f = this.pc.focus(cat); if (!f) return this.view('hero'); const q = this.pc.root.quaternion.clone(); if (this.setup.L) { const a = f.dir.z < -0.5 ? Math.PI : 0; this.turnTo(a); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); } const t = f.target.clone().applyQuaternion(q).add(this.pc.root.position), p = f.dir.clone().applyQuaternion(q).multiplyScalar(f.dist).add(t); p.y = Math.max(p.y, 0.25); this.goto(t, p); }
 
   /* ล็อกมุมก้มลง 30 องศาจากหน้าโต๊ะ เห็นคีย์บอร์ดเต็มและขอบล่างของจอ */
   lockTyping(on) {

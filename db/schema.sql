@@ -10,7 +10,7 @@ create table if not exists profiles (
 create table if not exists builds (
   id bigint generated always as identity primary key,
   profile_id bigint not null references profiles(id) on delete cascade,
-  mode text not null check (mode in ('pc', 'lap', 'mac')),
+  mode text not null check (mode in ('pc', 'lap')),
   build jsonb not null check (pg_column_size(build) < 32768),
   score integer not null default 0,
   likes integer not null default 0 check (likes >= 0),

@@ -7,7 +7,6 @@ import { MONITORS, MICE, PADS, DESKS, DESK_H, screenSize, byId } from '../data/i
 import { computeSetup } from './setup-layout.js';
 import { shaderScreen, isShader, specTexture, imageTexture, padTexture } from './screens.js';
 import { buildMouse } from './mouse.js';
-import { buildAppleDisplay } from './mac.js';
 import { buildKeyboard, LIFT } from './keyboard.js';
 import { kbSpec } from './kb-layout.js';
 import { TypeScreen } from './type-screen.js';
@@ -124,14 +123,14 @@ export class Setup {
   update(s, { info = [], img = null, n = 0 } = {}) {
     const u = s.setup, q = s.kb, J = JSON.stringify, bench = s.mode !== 'pc', on = u.on || bench; this.root.visible = on; this.host = null; const W = 0.01, wide = () => clips.pc.value.set(-999, -999, 999, 999);
     if (!on) { wide(); this.L = null; return null; }
-    const L = this.L = computeSetup(s), m = byId(MONITORS, bench ? s.mac.display : u.monitor), p = byId(PADS, u.pad), k = byId(DESKS, u.desk), ms = byId(MICE, u.mouse);
+    const L = this.L = computeSetup(s), m = byId(MONITORS, u.monitor), p = byId(PADS, u.pad), k = byId(DESKS, u.desk), ms = byId(MICE, u.mouse);
     clips.desk.value.set(...L.rect.map((v) => v * W)); if (L.onDesk) clips.pc.value.copy(clips.desk.value); else wide();
     const top = u.top || k.top, dk = this.put('desk', J([k.id, L.w, top, top === 'custom' && u.topHex, u.legs]), () => ({ group: buildDesk(k, L.w, top, u.topHex, u.legs || k.metal) })); dk.group.position.set(L.cx, L.top, L.cz);
     const a = s.rgb.all.a, b = s.rgb.all.b; this.dim = null;
     if (L.mons.length) {
-    const back = Math.round(L.mons[0].p[2] - (L.cz - L.d / 2)), two = !bench && u.count === 2, arm = !bench && u.stand === 'arm', mc = bench ? s.mac.dispHex : u.monColor;
+    const back = Math.round(L.mons[0].p[2] - (L.cz - L.d / 2)), two = u.count === 2, arm = u.stand === 'arm', mc = u.monColor;
     const mk = J([m.id, mc, arm, two, u.bar, u.halo, back, u.screen, u.screen === 'spec' && [info, a, b], u.screen === 'image' && n]);
-    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = m.foot === 'apple' ? buildAppleDisplay(m, ...screenSize(m), { color: mc, smat: sc.mat, back }) : buildMonitor(m, { color: mc, arm, back, smat: sc.mat, bar: u.bar, halo: u.halo }); g.add(one); if (two) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim, smat: sc.mat }; });
+    const mo = this.put('monitor', mk, () => { const g = new THREE.Group(), sc = this.screen(u.screen, m, info, img, a, b), one = buildMonitor(m, { color: mc, arm, back, smat: sc.mat, bar: u.bar, halo: u.halo }); g.add(one); if (two) g.add(one.clone()); return { group: g, own: sc.own, dim: sc.dim, smat: sc.mat }; });
     mo.group.children.forEach((g, i) => { g.position.set(...L.mons[i].p); g.rotation.y = L.mons[i].ry; }); this.dim = mo.dim; this.curve = m.r; this.asp = m.asp; mo.asp = m.asp; this.host = mo;
     } else this.drop('monitor');
     const art = u.padArt || p.art, pa = u.padA || p.a, pb = u.padB || p.b, pd = this.put('pad', J([p.id, L.pad.w, L.pad.d, art, pa, pb]), () => buildPad(p, L, art, pa, pb)); pd.group.position.set(...L.pad.p);

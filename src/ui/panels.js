@@ -12,7 +12,7 @@ import { mem, list, card2, one, lightCard } from './kit.js';
 import { BENCH_GROUPS, BENCH_CATS, BENCH_PANELS, benchCustom, benchSummary } from './bench-panels.js';
 
 Object.assign(mem, { gpuTab: 'chip', kbTab: 'kb', brush: '#ff5a7c', zone: 'all' });
-const zonesOf = (s) => (s.mode === 'lap' ? ['laptop', 'lapbar', ...(s.kb.on ? ['keyboard'] : []), 'desk', 'room'] : s.mode === 'mac' ? ['keyboard', 'desk', 'room'] : ZONES.map((x) => x.id).filter((x) => !x.startsWith('lap')));
+const zonesOf = (s) => (s.mode === 'lap' ? ['laptop', 'lapbar', ...(s.kb.on ? ['keyboard'] : []), 'desk', 'room'] : ZONES.map((x) => x.id).filter((x) => !x.startsWith('lap')));
 
 const sel = (x) => h('div', { class: 'now' }, h('small', {}, x.brand), h('b', {}, x.name), h('span', {}, x.spec));
 
@@ -31,7 +31,7 @@ const deskOff = (s, set) => (s.setup.on || s.mode !== 'pc' ? null : card2(toggle
 const THEMES = [['ดำล้วน', '#17181b', '#2c2e34'], ['ขาวล้วน', '#eceef0', '#c9ccd2'], ['ดำแดง', '#17181b', '#c0202c'], ['กรมทอง', '#16233f', '#c99a3c'], ['ชมพูขาว', '#f2b6c8', '#ffffff'], ['ม่วงฟ้า', '#33205c', '#35c9ff'], ['เขียวทหาร', '#4a5240', '#d08a3a'], ['ฟ้าขาว', '#9ccbe6', '#ffffff']];
 
 const PC_GROUPS = [['', ['custom']], ['ในเครื่อง', ['case', 'cpu', 'board', 'ram', 'gpu', 'cooler', 'fans', 'psu', 'ssd', 'cables']], ['บนโต๊ะ', ['monitor', 'keyboard', 'mouse', 'pad', 'desk']], ['บรรยากาศ', ['rgb', 'scene']]];
-export const groupsOf = (s) => BENCH_GROUPS[s.mode]?.map(([g, k]) => [g, k.filter((x) => x !== 'macdisplay' || s.mac.id !== 'imac-24')]) || PC_GROUPS;
+export const groupsOf = (s) => BENCH_GROUPS[s.mode] || PC_GROUPS;
 export const CATS = [
   ...BENCH_CATS,
   ['custom', 'คัสตอม'], ['monitor', 'จอคอม'], ['keyboard', 'คีย์บอร์ด'], ['mouse', 'เมาส์'], ['pad', 'แผ่นรอง'], ['desk', 'โต๊ะ'],

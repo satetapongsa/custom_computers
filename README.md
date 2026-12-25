@@ -1,6 +1,6 @@
 # Custom Gaming PC
 
-A 3D computer builder that runs in your browser. Build a gaming PC, a laptop or a Mac setup, change the parts, colors and RGB lighting, open the machine layer by layer, and type on the keyboard with real switch sounds. Publish your build to the leaderboard for others to see.
+A 3D computer builder that runs in your browser. Build a gaming PC or a laptop (including MacBook), change the parts, colors and RGB lighting, open the machine layer by layer, and type on the keyboard with real switch sounds. Publish your build to the leaderboard for others to see.
 
 **Live demo:** https://customcomputers.vercel.app
 
