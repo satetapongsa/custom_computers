@@ -11,22 +11,22 @@ const swatch = (sw) => h('i', { class: 'sw3' }, sw.map((c) => h('b', { style: { 
 /* หน้ากระดานอันดับ หน้าโปรไฟล์ และการเผยแพร่ */
 export class Board {
   constructor({ get, modal, close, toast, copy, visit, leave, use, summary, icons }) {
-    Object.assign(this, { get, modal, close, toast, copy, visit, leave, use, summary, icons, mode: 'pc', sort: 'like', q: '', run: 0, who: null });
-    this.tabs = h('div'); this.sorts = h('div'); this.rows = h('ol', { class: 'rows' }); this.more = h('button', { type: 'button', class: 'btn ghost', onclick: () => this.fetch(this.page + 1) }, 'ดูเพิ่ม'); this.note = h('p', { class: 'bnote', role: 'status' }); let t;
+    Object.assign(this, { get, modal, close, toast, copy, visit, leave, use, summary, icons, sort: 'like', q: '', run: 0, who: null });
+    this.sorts = h('div'); this.rows = h('ol', { class: 'rows' }); this.more = h('button', { type: 'button', class: 'btn ghost', onclick: () => this.fetch(this.page + 1) }, 'ดูเพิ่ม'); this.note = h('p', { class: 'bnote', role: 'status' }); let t;
     const find = h('input', { type: 'search', placeholder: 'ค้นหาชื่อ', 'aria-label': 'ค้นหาชื่อ', maxlength: String(NAME_MAX), oninput: () => { clearTimeout(t); t = setTimeout(() => { this.q = find.value.trim(); this.fetch(0); }, 300); } });
-    this.el = h('dialog', { class: 'board', 'aria-label': 'กระดานอันดับ' }, h('div', { class: 'bin' }, h('header', {}, h('h2', {}, 'กระดานอันดับ'), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => this.publish() }, 'เผยแพร่ชุดของฉัน'), h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด', onclick: () => this.el.close() }, icons.x()))), h('div', { class: 'bbar' }, this.tabs, this.sorts, find), this.rows, this.note, this.more, h('p', { class: 'hint' }, 'คะแนนสเปกเป็นค่าประมาณจากชิป แรม และความจุ ไม่ใช่ผลทดสอบจริง')));
+    this.el = h('dialog', { class: 'board', 'aria-label': 'กระดานอันดับ' }, h('div', { class: 'bin' }, h('header', {}, h('h2', {}, 'กระดานอันดับ'), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => this.publish() }, 'เผยแพร่ชุดของฉัน'), h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด', onclick: () => this.el.close() }, icons.x()))), h('div', { class: 'bbar' }, this.sorts, find), this.rows, this.note, this.more, h('p', { class: 'hint' }, 'คะแนนสเปกเป็นค่าประมาณจากชิป แรม และความจุ ไม่ใช่ผลทดสอบจริง')));
     this.side = h('aside', { class: 'prof', 'aria-label': 'โปรไฟล์' });
   }
-  open(mode = this.get().mode) { this.mode = mode; if (!this.el.open) this.el.showModal(); this.fetch(0); }
-  bar() { this.tabs.replaceChildren(seg(MODES3, this.mode, (v) => { this.mode = v; this.fetch(0); }, 'ประเภทเครื่อง')); this.sorts.replaceChildren(seg(SORTS, this.sort, (v) => { this.sort = v; this.fetch(0); }, 'เรียงตาม')); }
+  open() { if (!this.el.open) this.el.showModal(); this.fetch(0); }
+  bar() { this.sorts.replaceChildren(seg(SORTS, this.sort, (v) => { this.sort = v; this.fetch(0); }, 'เรียงตาม')); }
   async fetch(page) {
     const run = ++this.run; this.page = page; this.bar(); this.more.hidden = true; if (!page) this.rows.replaceChildren(...Array.from({ length: 6 }, () => h('li', { class: 'ghostrow' }))); this.note.textContent = '';
     try {
-      const d = await api.board(this.mode, this.sort, this.q, page); if (run !== this.run) return; const li = d.items.map((x, i) => this.row(x, page * 20 + i + 1)); if (page) this.rows.append(...li); else this.rows.replaceChildren(...li); this.more.hidden = !d.more;
-      if (!page && !li.length) this.note.textContent = this.q ? 'ไม่พบชื่อนี้ ลองพิมพ์แค่ตัวแรกๆ ของชื่อ' : `ยังไม่มีใครเผยแพร่${label(this.mode)} กดเผยแพร่เป็นคนแรกได้เลย`;
+      const d = await api.board(this.sort, this.q, page); if (run !== this.run) return; const li = d.items.map((x, i) => this.row(x, page * 20 + i + 1)); if (page) this.rows.append(...li); else this.rows.replaceChildren(...li); this.more.hidden = !d.more;
+      if (!page && !li.length) this.note.textContent = this.q ? 'ไม่พบชื่อนี้ ลองพิมพ์แค่ตัวแรกๆ ของชื่อ' : 'ยังไม่มีใครเผยแพร่ กดเผยแพร่เป็นคนแรกได้เลย';
     } catch (e) { if (run !== this.run) return; if (!page) this.rows.replaceChildren(); this.note.textContent = e.message; }
   }
-  row(x, n) { return h('li', {}, h('button', { type: 'button', onclick: () => this.show(x.name, this.mode) }, h('span', { class: `rk ${n < 4 ? 'top' : ''}` }, String(n)), swatch(x.sw), h('span', { class: 'who' }, h('b', {}, x.name), h('small', {}, ago(x.at))), h('span', { class: 'spec' }, h('b', {}, x.title), h('small', {}, x.lines.join(' · '))), h('span', { class: 'pt' }, h('b', {}, num(x.score)), h('small', {}, 'คะแนน')), h('span', { class: 'lk' }, this.icons.heart(), num(x.likes)))); }
+  row(x, n) { return h('li', {}, h('button', { type: 'button', onclick: () => this.show(x.name, x.mode) }, h('span', { class: `rk ${n < 4 ? 'top' : ''}` }, String(n)), swatch(x.sw), h('span', { class: 'who' }, h('b', {}, x.name), h('small', {}, `${label(x.mode)} · ${ago(x.at)}`)), h('span', { class: 'spec' }, h('b', {}, x.title), h('small', {}, x.lines.join(' · '))), h('span', { class: 'pt' }, h('b', {}, num(x.score)), h('small', {}, 'คะแนน')), h('span', { class: 'lk' }, this.icons.heart(), num(x.likes)))); }
   async show(name, mode) {
     let d; try { d = await api.profile(name); } catch (e) { this.toast(e.message); return false; } const b = d.builds.find((x) => x.mode === mode) || d.builds[0]; if (!b) { this.toast('โปรไฟล์นี้ยังไม่มีชุดที่เผยแพร่'); return false; }
     this.el.close(); this.data = d; this.visit(b.build, d.name); this.paint(b); return true;
@@ -34,7 +34,7 @@ export class Board {
   paint(b) {
     const d = this.data, i = card(b.build), go = (m) => { const n = d.builds.find((x) => x.mode === m); this.visit(n.build, d.name); this.paint(n); };
     const lk = h('button', { type: 'button', class: 'btn ghost lkb', 'aria-pressed': String(b.liked), disabled: d.mine, onclick: async () => { lk.disabled = true; try { Object.assign(b, await api.like(d.name, b.mode, !b.liked)); } catch (e) { this.toast(e.message); } if (this.data === d) this.paint(b); } }, this.icons.heart(), h('span', {}, `ถูกใจ ${num(b.likes)}`));
-    this.side.replaceChildren(...[h('button', { type: 'button', class: 'lnk', onclick: () => { this.leave(); this.open(b.mode); } }, 'กลับไปกระดานอันดับ'), h('h2', {}, d.name), h('p', { class: 'hint' }, `${num(b.score)} คะแนนสเปก · เผยแพร่ครั้งแรก ${new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'medium' })}`), d.builds.length > 1 ? seg(d.builds.map((x) => [x.mode, label(x.mode)]), b.mode, go, 'เลือกเครื่องของโปรไฟล์นี้') : null, h('div', { class: 'ptop' }, swatch(i.sw), h('b', {}, i.title)), h('dl', {}, this.summary(b.build).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    this.side.replaceChildren(...[h('button', { type: 'button', class: 'lnk', onclick: () => { this.leave(); this.open(); } }, 'กลับไปกระดานอันดับ'), h('h2', {}, d.name), h('p', { class: 'hint' }, `${num(b.score)} คะแนนสเปก · เผยแพร่ครั้งแรก ${new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'medium' })}`), d.builds.length > 1 ? seg(d.builds.map((x) => [x.mode, label(x.mode)]), b.mode, go, 'เลือกเครื่องของโปรไฟล์นี้') : null, h('div', { class: 'ptop' }, swatch(i.sw), h('b', {}, i.title)), h('dl', {}, this.summary(b.build).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
       h('div', { class: 'pact' }, lk, h('button', { type: 'button', class: 'btn ghost', onclick: () => this.copy(`${location.origin}${location.pathname}#u=${encodeURIComponent(d.name)}`, 'คัดลอกลิงก์โปรไฟล์แล้ว') }, 'คัดลอกลิงก์'), h('button', { type: 'button', class: 'btn', onclick: () => this.ask('ใช้ชุดนี้แทนของเดิม', 'ชุดที่จัดไว้ในเครื่องนี้จะถูกแทนที่', 'ใช้ชุดนี้', () => this.use(b.build)) }, 'เอาชุดนี้ไปแต่งต่อ'), h('button', { type: 'button', class: 'btn ghost', onclick: () => this.leave() }, 'กลับไปชุดของฉัน'))].filter(Boolean));
     this.side.scrollTop = 0;
   }
@@ -51,7 +51,7 @@ export class Board {
     inp.dispatchEvent(new Event('input')); inp.focus();
   }
   done(d, mode) {
-    if (this.el.open) { this.sort = 'new'; this.mode = mode; this.fetch(0); } const see = h('button', { type: 'button', class: 'btn', onclick: () => { this.close(); this.show(d.name, mode); } }, 'ดูโปรไฟล์'); if (!d.code) { this.modal('อัปเดตแล้ว', h('p', {}, `ชุดของ ${d.name} อยู่บนกระดานแล้ว`), see); return; }
+    if (this.el.open) { this.sort = 'new'; this.fetch(0); } const see = h('button', { type: 'button', class: 'btn', onclick: () => { this.close(); this.show(d.name, mode); } }, 'ดูโปรไฟล์'); if (!d.code) { this.modal('อัปเดตแล้ว', h('p', {}, `ชุดของ ${d.name} อยู่บนกระดานแล้ว`), see); return; }
     this.modal('เผยแพร่แล้ว', h('p', {}, `ชื่อ ${d.name} เป็นของคุณแล้ว`), h('p', { class: 'hint' }, 'เก็บรหัสนี้ไว้ ใช้แก้โปรไฟล์จากเครื่องอื่นหรือหลังล้างเบราว์เซอร์ รหัสจะแสดงครั้งเดียว'), h('code', { class: 'code' }, d.code), h('button', { type: 'button', class: 'btn ghost', onclick: () => this.copy(d.code, 'คัดลอกรหัสแล้ว') }, 'คัดลอกรหัส'), see);
   }
   restore() { const err = h('p', { class: 'err', role: 'alert' }), inp = h('input', { type: 'text', id: 'pcode', autocomplete: 'off', spellcheck: 'false', maxlength: '60', placeholder: 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' }); this.modal('กู้โปรไฟล์', this.form([h('label', { for: 'pcode' }, 'รหัสกู้คืน'), inp, h('p', { class: 'hint' }, 'เครื่องเดิมที่เคยใช้โปรไฟล์นี้จะแก้ไขไม่ได้อีก')], 'กู้คืน', err, async () => { if (inp.value.replace(/[^0-9a-f]/gi, '').length !== 30) throw new Error('รหัสต้องมี 30 ตัว'); const d = await api.recover(inp.value); this.toast(`ยินดีต้อนรับกลับ ${d.name}`); this.publish(); })); inp.focus(); }

@@ -67,6 +67,7 @@ test('รหัสกู้คืนย้ายเครื่องได้ �
 });
 test('เรียงอันดับและแบ่งหน้า', async () => {
   for (let i = 0; i < 24; i++) await user().publish(`Sorter ${'abcdefghjkmnpqrstuvwxyz'[i % 23]}${i}k`, 'mac', { mac: { id: D.MACS[i % D.MACS.length].id } }); const u = user(), p0 = (await u.call('GET', 'board?mode=mac&sort=score')).d, p1 = (await u.call('GET', 'board?mode=mac&sort=score&page=1')).d; assert.equal(p0.items.length, 20); assert.equal(p0.more, true); assert.equal(p1.more, false); const v = [...p0.items, ...p1.items].map((x) => x.score); assert.deepEqual(v, [...v].sort((a, b) => b - a)); assert.equal(new Set([...p0.items, ...p1.items].map((x) => x.name)).size, v.length); assert.ok((await u.call('GET', 'board?mode=mac&q=sorter a')).d.items.length >= 1);
+  await u.publish('Mixed One', 'lap', {}); const mix = (await u.call('GET', 'board?sort=new')).d.items; assert.equal(mix[0].mode, 'lap'); assert.ok(new Set(mix.map((x) => x.mode)).size > 1);
 });
 test('ไม่มีฐานข้อมูลหรือฐานข้อมูลล่ม ไม่เปิดเผยรายละเอียด', async () => {
   const get = async (o) => { const r = await createApp({ secret: 'x', ...o })(new Request(`https://${H}/api/board`)); return [r.status, await r.text()]; }, log = console.error; console.error = () => {}; assert.equal((await get({ db: null }))[0], 503); const [s, t] = await get({ db: async () => { throw new Error('password=hunter2'); } }); console.error = log; assert.equal(s, 500); assert.ok(!t.includes('hunter2'));

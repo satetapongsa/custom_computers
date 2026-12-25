@@ -46,9 +46,9 @@ export function createApp({ db, secret, bits = BITS, now = Date.now }) {
   const routes = {
     'GET challenge': async (q) => { await limit(q, 'chal', 60, 600); const t = `${now() + 600000}.${bits}.${randomBytes(16).toString('base64url')}`; return json({ c: `${t}.${sign('pow', t)}`, bits }); },
     'GET board': async (q, u) => {
-      await limit(q, 'read', 240, 60); const mode = MODES.includes(u.get('mode')) ? u.get('mode') : 'pc', by = Object.hasOwn(SORT, u.get('sort')) ? u.get('sort') : 'like', page = Math.min(50, Math.max(0, parseInt(u.get('page'), 10) || 0)), find = nameKey((u.get('q') || '').normalize('NFC').slice(0, 30)).replace(/[\\%_]/g, '\\$&');
-      const rows = await db(`select p.name, b.build, b.score, b.likes, b.updated_at from builds b join profiles p on p.id = b.profile_id where b.mode = $1 and ($2 = '' or p.name_key like $2 || '%') order by ${SORT[by]} limit ${PAGE + 1} offset $3`, [mode, find, page * PAGE]);
-      return json({ items: rows.slice(0, PAGE).map((r) => ({ name: r.name, score: r.score, likes: r.likes, at: new Date(r.updated_at).getTime(), ...card(sanitize(r.build)) })), more: rows.length > PAGE });
+      await limit(q, 'read', 240, 60); const mode = MODES.includes(u.get('mode')) ? u.get('mode') : 'all', by = Object.hasOwn(SORT, u.get('sort')) ? u.get('sort') : 'like', page = Math.min(50, Math.max(0, parseInt(u.get('page'), 10) || 0)), find = nameKey((u.get('q') || '').normalize('NFC').slice(0, 30)).replace(/[\\%_]/g, '\\$&');
+      const rows = await db(`select p.name, b.mode, b.build, b.score, b.likes, b.updated_at from builds b join profiles p on p.id = b.profile_id where ($1 = 'all' or b.mode = $1) and ($2 = '' or p.name_key like $2 || '%') order by ${SORT[by]} limit ${PAGE + 1} offset $3`, [mode, find, page * PAGE]);
+      return json({ items: rows.slice(0, PAGE).map((r) => ({ name: r.name, mode: r.mode, score: r.score, likes: r.likes, at: new Date(r.updated_at).getTime(), ...card(sanitize(r.build)) })), more: rows.length > PAGE });
     },
     'GET profile': async (q, u) => {
       await limit(q, 'read', 240, 60); const c = checkName(u.get('name') || ''); if (c.error) throw new Fail(404, 'ไม่พบโปรไฟล์นี้'); const who = cookieOf(q);
