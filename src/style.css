@@ -110,3 +110,6 @@ dialog.board{width:100vw;max-width:none;height:100dvh;max-height:none;border:0;b
 .prof{top:auto;right:0;width:auto;height:42vh;border-right:0;border-top:1px solid var(--ln);border-radius:14px 14px 0 0}.visit .head{left:0}.visit .dock{left:0;max-width:calc(100vw - 20px);bottom:calc(42vh + 8px)}.hb .rank b{display:none}}
 @media (max-width:1560px){.open .hb .rank~button span{display:none}}
 @media (max-width:860px){.visit .fps,.visit .turn{display:none}}
+@media (min-width:861px) and (max-width:1400px){.open .hb .key b,.open .hb .rank b{display:none}}
+@media (min-width:861px) and (max-width:1270px){.open .meter{display:none}.open .hb{flex-wrap:wrap;justify-content:flex-end;min-width:0}}
+@media (max-width:860px){.hb{flex-wrap:wrap}.hb button{padding:0 8px}}
