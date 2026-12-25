@@ -1,5 +1,5 @@
-/* เสียงคีย์บอร์ดสังเคราะห์สดในเบราว์เซอร์ ไม่มีไฟล์เสียง
-   หนึ่งครั้งที่กด = เสียงก้านขูด/คลิก + เสียงกระแทกก้น + เสียงสะท้อนของตัวเคส และอีกชุดตอนปล่อย */
+/* เสียงคีย์บอร์ดมีสองแบบ: เสียงอัดจากสวิตช์จริง และเสียงสังเคราะห์สดในเบราว์เซอร์
+   เสียงสังเคราะห์: หนึ่งครั้งที่กด = เสียงก้านขูด/คลิก + เสียงกระแทกก้น + เสียงสะท้อนของตัวเคส และอีกชุดตอนปล่อย */
 const T = Math.PI * 2;
 /* m โหมดสั่น [ความถี่, วินาทีที่จาง, ความดัง], n เสียงซ่า [ตัดต่ำ, ตัดสูง, วินาที, ความดัง], at เวลาหน่วง, soft ความนุ่มหัวเสียง */
 export const VOICE = {
@@ -15,9 +15,13 @@ export const VOICE = {
   silent: { down: [{ m: [[128, 0.03, 0.5], [215, 0.024, 0.55], [390, 0.012, 0.18]], n: [70, 750, 0.012, 0.34], soft: 0.004, at: 0.002 }], up: [{ m: [[260, 0.014, 0.18]], n: [120, 900, 0.009, 0.14], soft: 0.003, at: 0 }], gain: 0.42 },
   chip: { down: [{ sq: [660, 0.075, 0.42], at: 0 }], up: [{ sq: [990, 0.022, 0.12], at: 0 }], pure: true },
 };
+/* เสียงอัดจริง: โฟลเดอร์ใน public/sounds และเสียงสังเคราะห์ที่ใช้แทนเมื่อโหลดไม่ได้ (ที่มาและสัญญาอยู่ใน LICENSE.txt ของโฟลเดอร์นั้น) */
+export const REC = { mxblue: 'click', mxbrown: 'clack', mxblack: 'thock', cream: 'creamy', holypanda: 'thock', alpaca: 'creamy', blackink: 'thock', redink: 'creamy', turquoise: 'creamy', boxnavy: 'click', bluealps: 'click', topre: 'topre', buckling: 'spring' };
+/* สวิตช์ที่มีเสียงอัดของตัวเองหรือของตระกูลเดียวกัน */
+export const REC_OF = { 'cherry-mx2a-blue': 'mxblue', 'cherry-mx2a-brown': 'mxbrown', 'gx-brown': 'mxbrown', 'cherry-mx2a-black': 'mxblack', 'nk-cream': 'cream', 'holy-panda': 'holypanda', 'gateron-ink-v2': 'blackink', 'kailh-box-jade': 'boxnavy', 'alps-blue': 'bluealps', 'topre-45': 'topre', buckling: 'buckling' };
 const PLATE = { alu: [1.03, 1.05], brass: [1.09, 1.35], pc: [0.92, 0.86], fr4: [0.98, 0.95], pom: [0.89, 0.92] }, BODY = { alu: [0.97, 1.12], pla: [1.03, 0.86], acr: [1.07, 1.02] }, CAP = { sa: 0.88, mda: 0.94, osa: 0.96, cherry: 1, oem: 1.03, xda: 1.05, low: 1.17 };
 /* รวมวัสดุทั้งหมดเป็นลักษณะเสียงเดียว เปลี่ยนชิ้นไหนเสียงเปลี่ยนตาม */
-export function voiceOf(sp, sound) { const auto = sound === 'auto', kind = auto ? sp.sw.snd : sound, p = PLATE[sp.plate.id], b = BODY[sp.mat]; return { kind, tone: (auto ? sp.sw.tone : 1) * p[0] * b[0] * CAP[sp.profile], ring: p[1] * b[1] * (sp.k.led ? 1 : 0.96) }; }
+export function voiceOf(sp, sound) { const auto = sound === 'auto', rec = auto ? REC_OF[sp.sw.id] : REC[sound] ? sound : '', kind = rec ? REC[rec] : auto ? sp.sw.snd : sound, p = PLATE[sp.plate.id], b = BODY[sp.mat]; return { kind, rec: rec || '', tone: (auto ? sp.sw.tone : 1) * p[0] * b[0] * CAP[sp.profile], ring: p[1] * b[1] * (sp.k.led ? 1 : 0.96) }; }
 
 /* คำนวณคลื่นเสียงหนึ่งครั้ง คืนอาร์เรย์ตัวอย่างที่ปรับระดับแล้ว */
 export function render(parts, { rate, tone = 1, ring = 1, size = 0, rnd = Math.random, len = 0.24 }) {
@@ -34,7 +38,9 @@ export function render(parts, { rate, tone = 1, ring = 1, size = 0, rnd = Math.r
   const fade = Math.floor(0.012 * rate); let pk = 0; for (let i = 0; i < N; i++) { if (i > N - fade) out[i] *= (N - i) / fade; pk = Math.max(pk, Math.abs(out[i])); } return { out, pk };
 }
 
-const VAR = 5;
+const VAR = 5, NAMES = ['d-0', 'd-1', 'd-2', 'd-3', 'd-4', 'd-backspace', 'd-enter', 'd-space', 'u-any', 'u-backspace', 'u-enter', 'u-space'];
+/* ตัดความเงียบหัวไฟล์ออก เสียงจะได้มาพร้อมปลายนิ้ว คืนตัวอย่างกับยอดคลื่น */
+export function trim(d, rate) { let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let a = 0; while (a < d.length && Math.abs(d[a]) < pk * 0.06) a++; a = Math.max(0, a - Math.round(rate * 0.0008)); return { out: d.slice(a), pk }; }
 export class KeySound {
   constructor() { this.key = ''; this.vol = 0.7; this.bank = null; this.last = -1; }
   /* เบราว์เซอร์ให้เริ่มเสียงได้หลังผู้ใช้กดเท่านั้น */
@@ -48,16 +54,28 @@ export class KeySound {
   setVoice(v) { const k = JSON.stringify(v); if (k === this.key) return; this.key = k; this.v = v; if (this.ctx) this.make(); }
   /* คำนวณทีละเสียงแล้วคืนจังหวะให้ภาพ จะได้ไม่กระตุก */
   async make() {
-    const job = this.job = {}, made = this.key, { kind, tone, ring } = this.v, V = VOICE[kind], rate = this.ctx.sampleRate, buf = ({ out }, k) => { const b = this.ctx.createBuffer(1, out.length, rate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = out[i] * k; return b; }, bank = { down: [], up: [] }, many = async (p, o) => { const l = []; for (let i = 0; i < VAR; i++) { l.push(render(p, { rate, tone, ring, ...o })); await new Promise((r) => setTimeout(r, 0)); } return l; };
+    const job = this.job = {}, made = this.key, { kind, tone, ring, rec } = this.v;
+    if (rec) { const set = await this.fetch(rec).catch(() => null); if (this.job !== job) return; if (set) { this.rec = set; this.recTone = 1 + (tone - 1) * 0.35; this.bell = null; this.kind = kind; this.made = made; this.bank = this.bank || {}; const w = this.wait; this.wait = null; w?.(); return; } }
+    const V = VOICE[kind], rate = this.ctx.sampleRate, buf = ({ out }, k) => { const b = this.ctx.createBuffer(1, out.length, rate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = out[i] * k; return b; }, bank = { down: [], up: [] }, many = async (p, o) => { const l = []; for (let i = 0; i < VAR; i++) { l.push(render(p, { rate, tone, ring, ...o })); await new Promise((r) => setTimeout(r, 0)); } return l; };
     for (const size of [0, 1, 2]) { const D = await many(V.down, { size }), P = await many(V.up, { size, len: 0.14 }); if (this.job !== job) return; const pk = D.reduce((a, x) => a + x.pk, 0) / VAR, k = 0.62 * (V.gain || 1) * (size ? 1.12 : 1) / pk; bank.down.push(D.map((x) => buf(x, k))); bank.up.push(P.map((x) => buf(x, k * 0.8))); }
-    this.bell = kind === 'typewriter' ? buf(render([{ m: [[2093, 0.5, 0.5], [4200, 0.32, 0.22], [5640, 0.2, 0.12]], n: [2000, 9000, 0.004, 0.2] }], { rate, len: 1.3 }), 0.22) : null; this.bank = bank; this.kind = kind; this.made = made; const w = this.wait; this.wait = null; w?.();
+    this.bell = kind === 'typewriter' ? buf(render([{ m: [[2093, 0.5, 0.5], [4200, 0.32, 0.22], [5640, 0.2, 0.12]], n: [2000, 9000, 0.004, 0.2] }], { rate, len: 1.3 }), 0.22) : null; this.bank = bank; this.rec = null; this.kind = kind; this.made = made; const w = this.wait; this.wait = null; w?.();
   }
+  /* โหลดเสียงอัดเฉพาะชุดที่เลือก แล้วปรับให้ทุกชุดดังใกล้กัน */
+  async fetch(id) {
+    const have = (this.packs ||= new Map()).get(id); if (have) return have; const rate = this.ctx.sampleRate, got = {};
+    await Promise.all(NAMES.map(async (n) => { if (id === 'mxblue' && !/^(d-\d|u-any)$/.test(n)) return; const r = await fetch(`${import.meta.env.BASE_URL}sounds/${id}/${n}.wav`); if (!r.ok) throw new Error('sound'); const b = await this.ctx.decodeAudioData(await r.arrayBuffer()); got[n] = trim(b.getChannelData(0), rate); }));
+    const mean = [0, 1, 2, 3, 4].reduce((a, i) => a + got[`d-${i}`].pk, 0) / 5, set = {};
+    for (const n in got) { const { out, pk } = got[n], k = Math.min(0.62 / mean, 0.8 / pk), b = this.ctx.createBuffer(1, out.length, rate), d = b.getChannelData(0), f = Math.min(out.length, Math.round(rate * 0.006)); for (let i = 0; i < d.length; i++) d[i] = out[i] * k * Math.min(1, (d.length - i) / f); set[n] = b; }
+    this.packs.set(id, set); return set;
+  }
+  /* เลือกไฟล์ตามปุ่มจริง ปุ่มทั่วไปแยกตามแถว */
+  take(down, key) { const p = down ? 'd-' : 'u-', c = key.code, sp = c === 'Space' ? 'space' : c === 'Backspace' ? 'backspace' : /Enter/.test(c) ? 'enter' : ''; return (sp && this.rec[p + sp]) || (down ? this.rec[`d-${Math.min(4, Math.max(0, key.row - 1))}`] : this.rec['u-any']); }
   /* เล่นตัวอย่างสั้นๆ หลังเปลี่ยนเสียง */
   demo(keys) { this.start(); if (!this.ctx) return; const go = () => { clearTimeout(this.dt); const step = (i) => { if (i >= keys.length) return; this.play(true, keys[i], 0.2 + i * 0.12); setTimeout(() => this.play(false, keys[i], 0.2 + i * 0.12), 62); this.dt = setTimeout(() => step(i + 1), 105 + (i % 3) * 28); }; step(0); }; const run = () => (this.ctx.state === 'running' ? go() : this.ctx.resume().then(go)); if (this.bank && this.made === this.key) run(); else this.wait = run; }
   /* key มี w ความกว้าง x ตำแหน่งแนวนอน 0..1 */
   play(down, key, x = 0.5) {
-    if (!this.bank || this.ctx.state !== 'running') return; const c = this.ctx, size = key.w >= 6 ? 2 : key.w >= 1.75 || key.h > 1 ? 1 : 0, L = this.bank[down ? 'down' : 'up'][size]; let i = Math.random() * VAR | 0; if (i === this.last) i = (i + 1) % VAR; this.last = i;
-    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = L[i]; const id = ((key.x * 7.3 + key.y * 3.1) % 1) - 0.5; s.playbackRate.value = VOICE[this.kind].pure ? 2 ** ([0, 2, 4, 7, 9][(key.x | 0) % 5] / 12 + (4 - key.row) / 3) * 0.8 : 1 + id * 0.07 + (Math.random() - 0.5) * 0.025; g.gain.value = 0.88 + Math.random() * 0.2; s.connect(g); if (p) { p.pan.value = (x - 0.5) * 0.7; g.connect(p); p.connect(this.in); } else g.connect(this.in); s.start();
+    if (!this.bank || this.ctx.state !== 'running') return; const c = this.ctx, size = key.w >= 6 ? 2 : key.w >= 1.75 || key.h > 1 ? 1 : 0, rec = this.rec, L = rec ? null : this.bank[down ? 'down' : 'up'][size]; let i = Math.random() * VAR | 0; if (i === this.last) i = (i + 1) % VAR; this.last = i;
+    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = rec ? this.take(down, key) : L[i]; const id = ((key.x * 7.3 + key.y * 3.1) % 1) - 0.5; s.playbackRate.value = rec ? this.recTone * (1 + id * 0.08 + (Math.random() - 0.5) * 0.04) : VOICE[this.kind].pure ? 2 ** ([0, 2, 4, 7, 9][(key.x | 0) % 5] / 12 + (4 - key.row) / 3) * 0.8 : 1 + id * 0.07 + (Math.random() - 0.5) * 0.025; g.gain.value = 0.88 + Math.random() * 0.2; s.connect(g); if (p) { p.pan.value = (x - 0.5) * 0.7; g.connect(p); p.connect(this.in); } else g.connect(this.in); s.start();
     if (down && this.bell && /Enter/.test(key.code)) { const b = c.createBufferSource(); b.buffer = this.bell; b.connect(this.in); b.start(c.currentTime + 0.05); }
   }
 }
