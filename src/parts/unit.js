@@ -29,7 +29,7 @@ export class Unit {
     const P = lap ? [[0, 90, -105], [0, 40, 150], [60, 210, -560]] : [[0, 260, 260], [-300, 120, 200], [80, 260, -520]]; this.lights.forEach((l, i) => l.position.set(...P[i])); this.apply(true);
   }
   /* พิมพ์บนแป้นของโน้ตบุ๊กเอง: ใช้แป้นในเครื่องแทน และเก็บคีย์บอร์ดบนโต๊ะไว้ชั่วคราว */
-  hands(s, setup) { const own = this.own || !s.kb.on, kb = setup.slots.keyboard; setup.rig = own ? this.cur.rig : kb.rig; for (const k of ['keyboard', 'kbwire']) if (setup.slots[k]) setup.slots[k].group.visible = !this.own && !this.explodeTo; }
+  hands(s, setup) { const own = this.own || !s.kb.on, kb = setup.slots.keyboard; setup.rig = own ? this.cur.rig : kb.rig; if (kb) kb.group.visible = !this.own && !this.explodeTo; }
   /* บอกตำแหน่งจอและแป้นให้ระบบกล้องกับโหมดพิมพ์ใช้ */
   pose(s) {
     const L = this.L, c = this.cur, up = L.unit[1]; if (s.mode === 'lap') { const G = c.G, a = (this.angTo - 90) * Math.PI / 180, y = up + G.y1 + 0.5 + G.sy * Math.cos(a), z = G.hz - G.sy * Math.sin(a); L.mons = [{ p: [0, y, z], ry: 0 }]; L.sh = G.sh * Math.cos(a); L.sw = G.sw; L.fw = G.sw; if (L.kb0 === undefined) L.kb0 = L.kb || null; L.kb = L.kb0; if (this.own || !s.kb.on) L.kb = { p: [c.keysAt[0], up + c.keysAt[1], c.keysAt[2]], w: c.keySize[0], d: c.keySize[1], rest: 0, own: true }; }

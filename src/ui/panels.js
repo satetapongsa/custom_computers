@@ -3,7 +3,7 @@ import { radFits } from '../parts/layout.js';
 import { MODES, ZONES } from '../core/led.js';
 import { LCD_MODES } from '../core/lcd.js';
 import { SCENES } from '../scenes/index.js';
-import { power, zoneOf, TINTS, REACTS, RESTS, WIRES, SHINES } from '../state.js';
+import { power, zoneOf, TINTS, REACTS, RESTS, SHINES } from '../state.js';
 import { kbSpec } from '../parts/kb-layout.js';
 import { caseHex } from '../parts/pc.js';
 import { deskNeed, kbNeed, benchNeed } from '../parts/setup-layout.js';
@@ -64,8 +64,8 @@ export const PANELS = {
     if (deskOff(s, set)) out.push(deskOff(s, set)); if (!q.on) return [...out, card2(toggle('วางคีย์บอร์ดบนโต๊ะ', false, put('on')))];
     out.push(h('button', { type: 'button', class: 'btn go', onclick: act.type }, 'ใช้คีย์บอร์ดนี้พิมพ์จริง'), h('div', { class: 'tabs', role: 'tablist' }, [['kb', 'รุ่น'], ['caps', 'คีย์แคป'], ['sw', 'สวิตช์'], ['snd', 'เสียง']].map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), onclick: () => { mem.kbTab = k; act.brush(null); act.bare(k === 'sw'); redraw(); } }, t))));
     if (tab === 'kb') out.push(card2(row('ขนาด', seg(['60', '65', '75', 'tkl', '96', 'full'].map((k) => [k, LAYOUTS[k].name.replace(/[^\d]/g, '') + '%']), sp.layout, put('layout'), 'ขนาดคีย์บอร์ด')),
-      row('แต่งสีเอง', h('div', { class: 'cols' }, color('ตัวเคส', sp.body, put('body')), color('ลายตัด', sp.accent, put('accent')), back(['body', 'accent']))), row('สาย', seg(WIRES, sp.wire, put('wire'), 'สาย')), sp.wire !== 'none' ? row('สีสาย', h('div', { class: 'cols' }, color('สีสาย', sp.wireHex, put('wireHex')), back(['wireHex']))) : null, row('รองข้อมือ', seg(RESTS, q.rest, put('rest'), 'ที่รองข้อมือ')), toggle('วางคีย์บอร์ดบนโต๊ะ', true, put('on'))),
-    list('keyboard', KEYBOARDS, sp.k.id, (x) => set((d) => { Object.assign(d.kb, { id: x.id, layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', shine: '', sw: '', plate: '', body: '', accent: '', wire: '', wireHex: '', paint: {} }); }, 'keyboard'), { swatch: (x) => sw(x.body, byId(KEYCAPS, x.caps).base) }));
+      row('แต่งสีเอง', h('div', { class: 'cols' }, color('ตัวเคส', sp.body, put('body')), color('ลายตัด', sp.accent, put('accent')), back(['body', 'accent']))), row('รองข้อมือ', seg(RESTS, q.rest, put('rest'), 'ที่รองข้อมือ')), toggle('วางคีย์บอร์ดบนโต๊ะ', true, put('on'))),
+    list('keyboard', KEYBOARDS, sp.k.id, (x) => set((d) => { Object.assign(d.kb, { id: x.id, layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', shine: '', sw: '', plate: '', body: '', accent: '', paint: {} }); }, 'keyboard'), { swatch: (x) => sw(x.body, byId(KEYCAPS, x.caps).base) }));
     if (tab === 'caps') {
       const painted = Object.keys(q.paint).length; out.push(card2(sp.low ? null : pickOf('ทรง', PROFILES.filter((p) => p[0] !== 'low'), sp.profile, 'profile'), pickOf('ตัวอักษร', LEGENDS, q.legend, 'legend'), sp.led ? row('แสงลอด', seg(SHINES, sp.shine || 'none', put('shine'), 'แสงลอดคีย์แคป')) : null,
         row('แต่งสีเอง', h('div', { class: 'cols' }, color('ปุ่มหลัก', sp.c.base, put('a')), color('ปุ่มข้าง', sp.c.mod, put('m')), color('ปุ่มเน้น', sp.c.acc, put('c')), color('ตัวอักษร', sp.c.leg, put('leg')), back(['a', 'm', 'c', 'leg']))),

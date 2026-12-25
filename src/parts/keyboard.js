@@ -105,7 +105,6 @@ function skirt(A, B) { const n = A.length, pos = [], nor = [], idx = [], a = new
 const grow = (pts, e) => pts.map((p, i) => { const n = pts.length, a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], u = [Math.sign(p[0] - a[0]), Math.sign(p[1] - a[1])], v = [Math.sign(b[0] - p[0]), Math.sign(b[1] - p[1])]; return [p[0] + (u[1] + v[1]) * e, p[1] - (u[0] + v[0]) * e]; });
 /* มุมรูที่มนเล็กน้อย */
 function holePath(pts, r) { const h = new THREE.Path(), n = pts.length; pts.forEach((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), s = [p[0] + (a[0] - p[0]) / la * r, p[1] + (a[1] - p[1]) / la * r], t = [p[0] + (b[0] - p[0]) / lb * r, p[1] + (b[1] - p[1]) / lb * r]; if (i) h.lineTo(...s); else h.moveTo(...s); h.quadraticCurveTo(...p, ...t); }); h.closePath(); return h; }
-class Wire extends THREE.Curve { constructor(p) { super(); this.c = new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0.5); this.arcLengthDivisions = p.length * 6; } getPoint(t, o) { return this.c.getPoint(t, o); } }
 
 /* คีย์แคปทั้งชุดรวมเป็นเมชเดียว ใช้ร่วมกันทั้งคีย์บอร์ดแยกและแป้นโน้ตบุ๊ก */
 function capMesh(sp, { W, H, P = U }, { u, gap, own, side = 0.45, zone }) {
@@ -171,20 +170,11 @@ export function buildKeyboard(sp, shadowTo) {
   for (const sx1 of [-1, 1]) for (const z1 of [-1, 1]) E.add(cbox(26, 3, 8, 1), rubber(), { p: [sx1 * (Z.w / 2 - 32), 1.5, cz + z1 * (Z.d / 2 - 16)] });
   // ด้านหลัง: ช่องเสียบและป้ายยี่ห้อ
   const back = -Z.d / 2 * cs + cz + 2.4, by = lift + sn * Z.d / 2 - 12, lb = label(sp.k.brand.toUpperCase(), ink(sp.body), { size: 80 }); E.add(plane(6 * lb.ratio, 6), lb.mat, { p: [Z.w * 0.22, by, back - 2.8], r: [0, Math.PI, 0] }); E.add(cbox(13, 6, 5, 2), dark(), { p: [-Z.w * 0.28, by, back] });
-  if (sp.wire !== 'none') { const c = plastic(sp.wireHex, 0.55), V = (x, y, z) => new THREE.Vector3(x, y, z), x0 = -Z.w * 0.28; E.add(cbox(11, 6, 18, 2), metal('#3a3d43', 0.35), { p: [x0, by, back - 9] }); E.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x0, by, back - 16), V(x0, by - 2, back - 27), V(x0 + 7, 9, back - 36), V(x0 + 22, 8.6, back - 38)]), 24, 2.1, 9), c); shadowTo.wire = [x0 + 22, 8.6, back - 38]; }
   // ที่รองข้อมือ
   if (sp.rest !== 'none') { const m = sp.rest === 'wood' ? deskWood('walnut') : sp.rest === 'soft' ? plastic('#1b1c20', 0.75) : paint(calm(sp.accent, 0.6), 0.12), zc = cz + Z.d / 2 + 44, h1 = sp.low ? 9 : 17; E.add(cbox(Z.w, h1, 72, sp.rest === 'soft' ? 6 : 3.4), m, { p: [0, h1 / 2 + 1, zc] }); if (sp.rest === 'soft') E.add(cbox(Z.w - 6, 2.4, 66, 1), rubber(), { p: [0, 1.4, zc] }); shadowTo(E, Z.w * 0.98, 84, [0, 0.45, zc]); }
   shadowTo(E, Z.w * 0.98, Z.d * 1.02, [0, 0.4, cz]); if (sp.line || (sp.mat === 'acr' && sp.led)) E.add(plane(Z.w * 1.5, Z.d * 2.2), ledMat('keyboard', 'haze', { map: blob(1), gain: 0.09, clip: 'desk' }), { p: [0, 0.6, cz], r: UP, led: 0.5 });
   root.add(E.build());
   return { group: root, own, rig: new Rig(sp, { press, pt, hits, u, caps, lamp, keyA }) };
-}
-
-/* สายหลังโต๊ะ: ขดสปริงแล้วลากไปตกขอบโต๊ะ */
-export function buildWire(sp, [x, y, z], edge, drop) {
-  const V = (...p) => new THREE.Vector3(...p), c = plastic(sp.wireHex, 0.55), B = new Builder(), P = [V(x, y, z)]; let ex = x;
-  if (sp.wire === 'coil') { const turns = 17, len = 92, R = 6.4, x0 = x + 26; B.add(disc(4.4, 24, 1, 24), metal('#b9bdc5', 0.25), { p: [x0 - 24, y, z], r: [0, Math.PI / 2, 0] }); B.add(disc(5, 6, 1, 24), metal('#3a3d43', 0.35), { p: [x0 - 15, y, z], r: [0, Math.PI / 2, 0] }); P.push(V(x0 - 2, y, z)); for (let i = 0; i <= turns * 14; i++) { const t = i / 14 * Math.PI * 2, k = Math.min(1, i / 8, (turns * 14 - i) / 8); P.push(V(x0 + 4 + len * i / (turns * 14), y - 0.6 + Math.cos(t) * R * k, z + Math.sin(t) * R * k)); } ex = x0 + len + 8; P.push(V(ex + 4, y - 3, z)); }
-  const n = P.length, dz = z - edge, bx = ex + 34; P.push(V(ex + 22, y - 5, z - dz * 0.12), V(bx, 2.6, z - dz * 0.4), V(bx - 8, 2.4, z - dz * 0.75), V(bx - 6, 2.4, edge + 8), V(bx - 6, 1, edge - 5), V(bx - 6, -drop, edge - 9));
-  B.add(new THREE.TubeGeometry(new Wire(P), n > 9 ? 620 : 70, 2.1, n > 9 ? 7 : 9), c); return B.build('kbwire');
 }
 
 /* ---------- การขยับปุ่ม ---------- */

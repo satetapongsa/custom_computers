@@ -8,7 +8,7 @@ import { computeSetup } from './setup-layout.js';
 import { shaderScreen, isShader, specTexture, imageTexture, padTexture } from './screens.js';
 import { buildMouse } from './mouse.js';
 import { buildAppleDisplay } from './mac.js';
-import { buildKeyboard, buildWire, LIFT } from './keyboard.js';
+import { buildKeyboard, LIFT } from './keyboard.js';
 import { kbSpec } from './kb-layout.js';
 import { TypeScreen } from './type-screen.js';
 import { deskWood } from '../scenes/props.js';
@@ -136,11 +136,9 @@ export class Setup {
     } else this.drop('monitor');
     const art = u.padArt || p.art, pa = u.padA || p.a, pb = u.padB || p.b, pd = this.put('pad', J([p.id, L.pad.w, L.pad.d, art, pa, pb]), () => buildPad(p, L, art, pa, pb)); pd.group.position.set(...L.pad.p);
     const mu = this.put('mouse', J([ms.id, u.mouseColor, u.grip]), () => { const o = buildMouse(ms, u.mouseColor, u.grip), g = new THREE.Group(), B = new Builder(); shadow(B, ms.dims[1] * 1.12, ms.dims[0] * 1.08, [0, 0.35, 0]); g.add(o.group, B.build()); return { group: g }; }); mu.group.position.set(...L.mouse.p); mu.group.rotation.y = L.mouse.ry;
-    if (ms.wired) { const [x, y, z] = L.mouse.p, e = L.cz - L.d / 2, x2 = x + 60; this.put('cable', J([ms.id, x, y, z, e, u.mouseColor]), () => { const B = new Builder(); B.add(tube([[x + 3, y + 9, z - ms.dims[0] / 2 + 3], [x + 10, y + 4, z - ms.dims[0] / 2 - 50], [x + 46, L.top + 6, L.pad.p[2] - L.pad.d / 2 + 20], [x2 + 30, L.top + 3, L.pad.p[2] - L.pad.d / 2 - 40], [x2, L.top + 3, e + 60], [x2, L.top + 2, e + 6], [x2, L.top - 60, e - 8]], 1.9, 70, 7), plastic(u.mouseColor || '#17181b', 0.7)); const g = B.build('cable'); return { group: g }; }).group.userData.part = 'mouse'; } else this.drop('cable');
     if (q.on) {
-      const sp = kbSpec(s), { on, react, sound, vol, ...look } = q; void on; void sound; void vol; const out = (B, w, d, p) => shadow(B, w, d, p), kb = this.put('keyboard', J(look), () => { out.wire = null; const o = buildKeyboard(sp, out); o.wire = out.wire; return o; }); kb.group.position.set(...L.kb.p); this.rig = kb.rig; kb.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[react]; kb.rig.liftTo = this.bare ? LIFT : 0;
-      if (kb.wire) { const e = L.cz - L.d / 2 - L.kb.p[2]; this.put('kbwire', J([kb.wire, sp.wire, sp.wireHex, Math.round(e)]), () => ({ group: buildWire(sp, kb.wire, e, 70) })).group.position.set(...L.kb.p); this.slots.kbwire.group.userData.part = 'keyboard'; } else this.drop('kbwire');
-    } else { this.drop('keyboard'); this.drop('kbwire'); this.rig = null; }
+      const sp = kbSpec(s), { on, react, sound, vol, ...look } = q; void on; void sound; void vol; const out = (B, w, d, p) => shadow(B, w, d, p), kb = this.put('keyboard', J(look), () => buildKeyboard(sp, out)); kb.group.position.set(...L.kb.p); this.rig = kb.rig; kb.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[react]; kb.rig.liftTo = this.bare ? LIFT : 0;
+    } else { this.drop('keyboard'); this.rig = null; }
     this.typing(this.type);
     return L;
   }

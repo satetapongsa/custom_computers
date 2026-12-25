@@ -19,7 +19,7 @@ export const DEFAULTS = {
   /* ชุดโต๊ะคอม ค่าว่างหมายถึงใช้สีเดิมของรุ่นนั้น */
   setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'valley', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '', bar: false, halo: false, grip: '' },
   /* คีย์บอร์ด ค่าว่างหมายถึงใช้ของเดิมที่มากับรุ่น */
-  kb: { on: true, id: 'keychron-q1-pro', layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', legend: 'th', shine: '', sw: '', plate: '', body: '', accent: '', wire: '', wireHex: '', rest: 'none', react: 'ripple', sound: 'auto', vol: 0.7, paint: {} },
+  kb: { on: true, id: 'keychron-q1-pro', layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', legend: 'th', shine: '', sw: '', plate: '', body: '', accent: '', rest: 'none', react: 'ripple', sound: 'auto', vol: 0.7, paint: {} },
   /* สีที่ผู้ใช้แต่งเองรายชิ้น มีเฉพาะชิ้นที่แต่ง */
   tint: {},
   scene: { id: 'galaxy', color: '#2a3550', expo: 1, bloom: 0.55 },
@@ -40,7 +40,7 @@ const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const hex0 = (v) => (v === '' ? '' : hex(v, ''));
 const ids = (l) => l.map((x) => x.id), first = (l) => l.map((x) => x[0]);
-export const REACTS = [['ripple', 'คลื่นกระจาย'], ['glow', 'สว่างใต้นิ้ว'], ['none', 'ไม่ต้อง']], RESTS = [['none', 'ไม่มี'], ['wood', 'ไม้'], ['soft', 'หนังนุ่ม'], ['resin', 'เรซิน']], WIRES = [['coil', 'สายขด'], ['straight', 'สายตรง'], ['none', 'ไร้สาย']], SHINES = [['none', 'ทึบ'], ['legend', 'ลอดตัวอักษร'], ['pudding', 'ลอดขอบ']];
+export const REACTS = [['ripple', 'คลื่นกระจาย'], ['glow', 'สว่างใต้นิ้ว'], ['none', 'ไม่ต้อง']], RESTS = [['none', 'ไม่มี'], ['wood', 'ไม้'], ['soft', 'หนังนุ่ม'], ['resin', 'เรซิน']], SHINES = [['none', 'ทึบ'], ['legend', 'ลอดตัวอักษร'], ['pudding', 'ลอดขอบ']];
 const CODES = new Set(layoutKeys('full').map((k) => k.code));
 
 /* ข้อมูลจากลิงก์แชร์และที่เก็บในเครื่องถือว่าเชื่อไม่ได้ ดึงเฉพาะค่าที่รู้จักเท่านั้น */
@@ -65,7 +65,7 @@ export function sanitize(raw) {
     }, tint,
     kb: {
       on: bool(b.on, true), id: pick(b.id, ids(KEYBOARDS), K.id), layout: pick(b.layout, Object.keys(LAYOUTS), ''), caps: pick(b.caps, ids(KEYCAPS), ''), profile: pick(b.profile, first(PROFILES), ''), a: hex0(b.a), m: hex0(b.m), c: hex0(b.c), leg: hex0(b.leg), legend: pick(b.legend, first(LEGENDS), 'th'), shine: pick(b.shine, first(SHINES), ''), sw: pick(b.sw, ids(SWITCHES), ''), plate: pick(b.plate, first(PLATES), ''),
-      body: hex0(b.body), accent: hex0(b.accent), wire: pick(b.wire, first(WIRES), ''), wireHex: hex0(b.wireHex), rest: pick(b.rest, first(RESTS), 'none'), react: pick(b.react, first(REACTS), 'ripple'), sound: pick(b.sound, ids(SOUNDS), 'auto'), vol: num(b.vol, 0, 1, K.vol), paint: Object.fromEntries(Object.entries(obj(b.paint)).filter(([k, v]) => CODES.has(k) && hex(v, '')).map(([k, v]) => [k, hex(v, '')])),
+      body: hex0(b.body), accent: hex0(b.accent), rest: pick(b.rest, first(RESTS), 'none'), react: pick(b.react, first(REACTS), 'ripple'), sound: pick(b.sound, ids(SOUNDS), 'auto'), vol: num(b.vol, 0, 1, K.vol), paint: Object.fromEntries(Object.entries(obj(b.paint)).filter(([k, v]) => CODES.has(k) && hex(v, '')).map(([k, v]) => [k, hex(v, '')])),
     },
     case: { id: pick(g('case').id, ids(CASES), D.case.id), color: pick(g('case').color, [...ids(CASE_COLORS), 'custom'], 'black'), hex: hex(g('case').hex, D.case.hex) },
     cpu: { id: pick(g('cpu').id, ids(CPUS), D.cpu.id) }, board: { id: pick(g('board').id, ids(BOARDS), D.board.id) },
