@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as D from '../src/data/index.js';
 import { DEFAULTS, sanitize, encode, decode, fix, power, PRESETS, applyPreset, randomBuild } from '../src/state.js';
 import { computeLayout, radFits } from '../src/parts/layout.js';
-import { VOICE, REC, REC_OF, trim, render, voiceOf } from '../src/core/keysound.js';
+import { VOICE, REC, REC_OF, LAP, lapVoice, trim, render, voiceOf } from '../src/core/keysound.js';
 import { kbSpec } from '../src/parts/kb-layout.js';
 import { computeSetup, deskNeed } from '../src/parts/setup-layout.js';
 
@@ -63,7 +63,7 @@ test('ค่าชุดโต๊ะและสีแต่งเองที�
 test('ผังคีย์บอร์ดทุกขนาดไม่มีปุ่มซ้อนกัน และทุกรุ่นอ้างของที่มีจริง', () => {
   for (const id in D.LAYOUTS) { const l = D.LAYOUTS[id], ks = D.layoutKeys(id); assert.equal(new Set(ks.map((k) => k.code)).size, ks.length, id); for (const a of ks) { assert.ok(a.x >= 0 && a.x + a.w <= l.w + 1e-6 && a.y + a.h <= l.h + 1e-6, `${id} ${a.code}`); for (const b of ks) if (a !== b) assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6, `${id} ${a.code} ${b.code}`); } for (const c of ['KeyA', 'Space', 'Enter', 'Escape', 'Backspace']) assert.ok(ks.some((k) => k.code === c), `${id} ${c}`); }
   for (const k of D.KEYBOARDS) { assert.ok(D.KEYCAPS.some((c) => c.id === k.caps) && D.SWITCHES.some((c) => c.id === k.sw) && D.LAYOUTS[k.layout], k.id); const s = copy(DEFAULTS); s.kb.id = k.id; assert.ok(kbSpec(s).keys.length > 55); }
-  for (const w of D.SWITCHES) assert.ok(VOICE[w.snd], w.id); for (const x of D.SOUNDS) assert.ok(x.id === 'auto' || (x.real ? VOICE[REC[x.id]] : VOICE[x.id]), x.id);
+  for (const w of D.SWITCHES) assert.ok(VOICE[w.snd], w.id); for (const x of D.SOUNDS) assert.ok(x.id === 'auto' || (x.lap ? VOICE[LAP[x.id]?.kind] : x.real ? VOICE[REC[x.id]] : VOICE[x.id]), x.id);
 });
 test('คีย์บอร์ดกับเมาส์วางบนโต๊ะได้ไม่ชนกันทุกขนาด', () => {
   for (const layout in D.LAYOUTS) for (const k of D.DESKS) for (const p of D.PADS) for (const spot of ['right', 'left', 'floor']) { const s = copy(DEFAULTS); s.kb.layout = layout; Object.assign(s.setup, { desk: k.id, pad: p.id, padSize: p.sizes[0], spot }); fix(s, 'keyboard'); const L = computeSetup(s), id = `${layout} ${k.id} ${p.id} ${spot}`, half = L.kb.w / 2; assert.ok(L.kb.p[0] - half >= L.rect[0] && L.mouse.p[0] + 34 <= L.rect[2], id); assert.ok(L.kb.p[0] + half < L.mouse.p[0] - 34, id); }
@@ -83,6 +83,11 @@ test('เสียงอัดจริงมีไฟล์ครบ แนบ�
   for (const id in REC_OF) assert.ok(D.SWITCHES.some((x) => x.id === id) && REC[REC_OF[id]], id);
   const s = copy(DEFAULTS); s.kb.sw = 'nk-cream'; assert.equal(voiceOf(kbSpec(s), 'auto').rec, 'cream'); assert.equal(voiceOf(kbSpec(s), 'mxblue').rec, 'mxblue'); assert.equal(voiceOf(kbSpec(s), 'thock').rec, '');
   const d = new Float32Array(1000); d[400] = 0.5; assert.equal(trim(d, 10000).out.length, 608); assert.equal(trim(d, 10000).pk, 0.5);
+});
+
+test('แป้นโน้ตบุ๊กทุกรุ่นมีเสียงเบากว่าคีย์บอร์ด และเลือกแบบอื่นได้', () => {
+  for (const id in LAP) { assert.ok(REC[LAP[id].rec] && VOICE[LAP[id].kind] && LAP[id].soft.gain < 0.8, id); assert.ok(D.SOUNDS.some((x) => x.id === id && x.lap), id); } for (const x of D.SOUNDS.filter((y) => y.lap)) assert.ok(LAP[x.id], x.id);
+  for (const m of D.LAPTOPS) assert.ok(lapVoice(m, 'auto').soft, m.id); for (const x of D.SOUNDS) { const v = lapVoice(D.LAPTOPS[0], x.id); assert.ok(VOICE[v.kind], x.id); } assert.equal(sanitize({ lap: { sound: 'http://x' } }).lap.sound, 'auto'); assert.equal(sanitize({ lap: { sound: 'laptick' } }).lap.sound, 'laptick');
 });
 
 /* ---------- โน้ตบุ๊กและ Mac ---------- */

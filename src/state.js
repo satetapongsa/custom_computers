@@ -5,7 +5,7 @@ import { deskNeed, kbNeed, benchNeed } from './parts/setup-layout.js';
 export const DEFAULTS = {
   mode: 'pc',
   /* โน้ตบุ๊ก ค่าว่างหมายถึงใช้ของเดิมของรุ่น cpu เก็บได้ทั้งซีพียูและชิป Apple */
-  lap: { id: 'asus-rog-strix-scar-18-2026', cpu: 'core-ultra-9-290hx-plus', gpu: 'rtx-5090-laptop', ram: 64, ssd: '2TB', color: 0, lid: '', deck: '', base: '', key: '', leg: '', pad: '', finish: '', skin: 'none', skinHex: '#c0202c', angle: 110, stand: 'none', logo: true, bar: true, legend: 'th' },
+  lap: { id: 'asus-rog-strix-scar-18-2026', cpu: 'core-ultra-9-290hx-plus', gpu: 'rtx-5090-laptop', ram: 64, ssd: '2TB', color: 0, lid: '', deck: '', base: '', key: '', leg: '', pad: '', finish: '', skin: 'none', skinHex: '#c0202c', angle: 110, stand: 'none', logo: true, bar: true, legend: 'th', sound: 'auto' },
   mac: { id: 'mac-studio', chip: 'm5-max-40', ram: 64, ssd: '1TB', color: 0, hex: '', display: 'apple-studio-display-xdr', dispHex: '', spot: 'right' },
   case: { id: 'lian-li-o11-dynamic-evo-rgb', color: 'black', hex: '#3a2a6b' },
   cpu: { id: 'ryzen-7-9800x3d' }, board: { id: 'asus-rog-crosshair-x870e-hero' },
@@ -55,7 +55,7 @@ export function sanitize(raw) {
     mode: pick(r.mode, first(MODES3), 'pc'),
     lap: {
       id: pick(l.id, ids(LAPTOPS), P.id), cpu: pick(l.cpu, [...ids(LAP_CPUS), ...ids(APPLE_CHIPS)], P.cpu), gpu: pick(l.gpu, ids(LAP_GPUS), P.gpu), ram: big(l.ram, P.ram), ssd: typeof l.ssd === 'string' ? l.ssd.slice(0, 6) : P.ssd, color: Math.round(num(l.color, 0, 9, 0)), lid: hex0(l.lid), deck: hex0(l.deck), base: hex0(l.base), key: hex0(l.key), leg: hex0(l.leg), pad: hex0(l.pad),
-      finish: pick(l.finish, first(FINISHES), ''), skin: pick(l.skin, first(SKINS), 'none'), skinHex: hex(l.skinHex, P.skinHex), angle: Math.round(num(l.angle, 0, 135, P.angle)), stand: pick(l.stand, first(STANDS), 'none'), logo: bool(l.logo, true), bar: bool(l.bar, true), legend: pick(l.legend, first(LEGENDS), 'th'),
+      finish: pick(l.finish, first(FINISHES), ''), skin: pick(l.skin, first(SKINS), 'none'), skinHex: hex(l.skinHex, P.skinHex), angle: Math.round(num(l.angle, 0, 135, P.angle)), stand: pick(l.stand, first(STANDS), 'none'), logo: bool(l.logo, true), bar: bool(l.bar, true), legend: pick(l.legend, first(LEGENDS), 'th'), sound: pick(l.sound, ids(SOUNDS), 'auto'),
     },
     mac: { id: pick(c.id, ids(MACS), Q.id), chip: pick(c.chip, ids(APPLE_CHIPS), Q.chip), ram: big(c.ram, Q.ram), ssd: typeof c.ssd === 'string' ? c.ssd.slice(0, 6) : Q.ssd, color: Math.round(num(c.color, 0, 9, 0)), hex: hex0(c.hex), display: pick(c.display, ids(MONITORS), Q.display), dispHex: hex0(c.dispHex), spot: pick(c.spot, ['right', 'left'], 'right') },
     setup: {
@@ -178,7 +178,7 @@ export function randomBuild(cur) {
   const R = (l) => l[Math.random() * l.length | 0], hx = () => '#' + [0, 0, 0].map(() => (Math.random() * 256 | 0).toString(16).padStart(2, '0')).join('');
   if (cur.mode !== 'pc') {
     const s = clone(cur), m = R(LAPTOPS), c = R(m.apple || m.cpus), M = R(MACS), k = R(M.chips); s.rgb = { ...RGB(R(MODE_IDS), hx(), hx()), zones: {} }; s.scene.id = R(SCENE_IDS.slice(0, 8));
-    s.lap = { ...clone(DEFAULTS.lap), id: m.id, cpu: c, gpu: m.apple ? 'igp' : R(m.gpus), ram: R(m.apple ? byId(APPLE_CHIPS, c).rams : m.rams), ssd: R(lapSsds(m, c)), color: Math.random() * m.colors.length | 0, skin: Math.random() < 0.3 ? R(SKINS)[0] : 'none', skinHex: hx(), legend: cur.lap.legend, angle: 105 + Math.random() * 15 };
+    s.lap = { ...clone(DEFAULTS.lap), id: m.id, cpu: c, gpu: m.apple ? 'igp' : R(m.gpus), ram: R(m.apple ? byId(APPLE_CHIPS, c).rams : m.rams), ssd: R(lapSsds(m, c)), color: Math.random() * m.colors.length | 0, skin: Math.random() < 0.3 ? R(SKINS)[0] : 'none', skinHex: hx(), legend: cur.lap.legend, sound: cur.lap.sound, angle: 105 + Math.random() * 15 };
     s.mac = { ...clone(DEFAULTS.mac), id: M.id, chip: k, ram: R(byId(APPLE_CHIPS, k).rams), ssd: R(macSsds(M, k)), color: Math.random() * M.colors.length | 0, display: R(MONITORS.filter((x) => x.brand === 'Apple')).id };
     const pad = R(PADS); s.setup = { ...s.setup, mouse: R(MICE).id, pad: pad.id, padArt: '', padA: '', padB: '', desk: R(DESKS).id, top: '', legs: '', mouseColor: '', screen: R(['valley', 'space', 'race', 'flow']) }; s.kb = { ...clone(DEFAULTS.kb), on: cur.kb.on, id: R(KEYBOARDS).id, legend: cur.kb.legend, sound: cur.kb.sound, vol: cur.kb.vol, react: cur.kb.react }; return sanitize(s);
   }

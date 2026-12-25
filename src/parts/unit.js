@@ -18,19 +18,21 @@ export class Unit {
   free() { this.scr?.own.forEach((x) => x.dispose()); this.scr = null; this.scrKey = ''; }
   update(s, L, setup, { info = [], img = null, n = 0 } = {}) {
     this.mode = s.mode; const on = s.mode !== 'pc'; this.root.visible = on; if (!on) { this.clear(); return; }
-    const lap = s.mode === 'lap', m = lap ? byId(LAPTOPS, s.lap.id) : null, asp = lap ? m.asp : 16 / 9, own = lap || s.mac.id === 'imac-24', J = JSON.stringify, u = s.setup, sk = own ? J([u.screen, asp, u.screen === 'spec' && [info, s.rgb.all.a, s.rgb.all.b], u.screen === 'image' && n]) : '', { angle, stand, ...look } = lap ? s.lap : s.mac; void stand;
+    const lap = s.mode === 'lap', m = lap ? byId(LAPTOPS, s.lap.id) : null, asp = lap ? m.asp : 16 / 9, own = lap || s.mac.id === 'imac-24', J = JSON.stringify, u = s.setup, sk = own ? J([u.screen, asp, u.screen === 'spec' && [info, s.rgb.all.a, s.rgb.all.b], u.screen === 'image' && n]) : '', { angle, stand, sound, ...look } = lap ? s.lap : s.mac; void stand; void sound;
     const old = this.scr, fresh = own && sk !== this.scrKey ? setup.screen(u.screen, { asp }, info, img, s.rgb.all.a, s.rgb.all.b) : null, sc = fresh || old, key = s.mode + J(look);
     if (!this.cur || this.cur.key !== key) { if (this.cur) { dispose(this.cur.group); this.cur.own.forEach((x) => x.dispose()); } const c = lap ? buildLaptop(s, sc.mat) : own ? buildIMac(s, sc.mat) : buildMacBox(s); c.key = key; for (const k in c.layers) c.layers[k].userData.part = PART[k]; this.cur = c; this.root.add(c.group); }
     else if (fresh && old) this.cur.group.traverse((o) => { if (o.material === old.mat || o.material === setup.page?.mat) o.material = fresh.mat; });
     if (fresh) { old?.own.forEach((x) => x.dispose()); this.scr = fresh; this.scrKey = sk; } if (!own) this.free();
     const sk2 = lap && s.lap.stand !== 'none' ? `${s.lap.stand}${m.id}` : ''; if (sk2 !== (this.stKey || '')) { if (this.st) dispose(this.st); this.st = null; if (sk2) { this.st = buildStand(s.lap.stand, m.dims[0], m.dims[1], L.stand); this.st.position.y = -L.stand; this.st.userData.part = 'lapbody'; this.root.add(this.st); } this.stKey = sk2; }
     this.L = L; this.angTo = lap ? angle : 0; if (this.angSet === undefined) { this.ang = this.angTo; this.angSet = true; } this.base = L.unit[1]; this.pose(s);
-    const c = this.cur; if (own) { setup.host = { group: c.group, smat: this.scr.mat, asp }; setup.dim = this.scr.dim; setup.curve = 0; setup.asp = asp; if (setup.type) setup.typing(true); } if (lap) { c.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[s.kb.react]; if (!s.kb.on) setup.rig = c.rig; }
+    const c = this.cur; if (own) { setup.host = { group: c.group, smat: this.scr.mat, asp }; setup.dim = this.scr.dim; setup.curve = 0; setup.asp = asp; if (setup.type) setup.typing(true); } if (lap) { c.rig.u.uReact.value = { none: 0, glow: 1, ripple: 2 }[s.kb.react]; this.hands(s, setup); }
     const P = lap ? [[0, 90, -40], [0, 40, 150], [60, 210, -560]] : [[0, 260, 260], [-300, 120, 200], [80, 260, -520]]; this.lights.forEach((l, i) => l.position.set(...P[i])); this.apply(true);
   }
+  /* พิมพ์บนแป้นของโน้ตบุ๊กเอง: ใช้แป้นในเครื่องแทน และเก็บคีย์บอร์ดบนโต๊ะไว้ชั่วคราว */
+  hands(s, setup) { const own = this.own || !s.kb.on, kb = setup.slots.keyboard; setup.rig = own ? this.cur.rig : kb.rig; for (const k of ['keyboard', 'kbwire']) if (setup.slots[k]) setup.slots[k].group.visible = !this.own && !this.explodeTo; }
   /* บอกตำแหน่งจอและแป้นให้ระบบกล้องกับโหมดพิมพ์ใช้ */
   pose(s) {
-    const L = this.L, c = this.cur, up = L.unit[1]; if (s.mode === 'lap') { const G = c.G, a = (this.angTo - 90) * Math.PI / 180, y = up + G.y1 + 0.5 + G.sy * Math.cos(a), z = G.hz - G.sy * Math.sin(a); L.mons = [{ p: [0, y, z], ry: 0 }]; L.sh = G.sh * Math.cos(a); L.sw = G.sw; L.fw = G.sw; if (!s.kb.on) L.kb = { p: [c.keysAt[0], up + c.keysAt[1], c.keysAt[2]], w: c.keySize[0], d: c.keySize[1], rest: 0, own: true }; }
+    const L = this.L, c = this.cur, up = L.unit[1]; if (s.mode === 'lap') { const G = c.G, a = (this.angTo - 90) * Math.PI / 180, y = up + G.y1 + 0.5 + G.sy * Math.cos(a), z = G.hz - G.sy * Math.sin(a); L.mons = [{ p: [0, y, z], ry: 0 }]; L.sh = G.sh * Math.cos(a); L.sw = G.sw; L.fw = G.sw; if (L.kb0 === undefined) L.kb0 = L.kb || null; L.kb = L.kb0; if (this.own || !s.kb.on) L.kb = { p: [c.keysAt[0], up + c.keysAt[1], c.keysAt[2]], w: c.keySize[0], d: c.keySize[1], rest: 0, own: true }; }
     else if (c.screen) { L.mons = [{ p: [0, c.screen.y, 0], ry: 0 }]; L.sh = c.screen.h; L.sw = L.fw = c.screen.w; }
   }
   apply(force) {
@@ -46,7 +48,7 @@ export class Unit {
     const lap = s.mode === 'lap', Z = lap ? ['laptop', 'lapbar', 'lapbar'] : ['desk', 'desk', 'desk']; this.lights.forEach((l, i) => { sampleZone(Z[i], l.position.x, l.position.y, l.color); if (i === 2) { l.color.copy(WHITE); l.intensity = 4.2; return; } l.intensity = (lap ? (i ? (s.lap.bar && this.cur.m.bar ? 0.3 : 0) : 0.32) : 0.25); });
     // ไฟส่องงานตอนแยกชั้น ให้เห็นแผงวงจรชัด
     const x = this.explode, k = this.lights[0]; if (x > 0.01) { k.color.lerp(WHITE, x); k.intensity += x * 4.2 * this.gap; } k.position.y = (lap ? 90 : 260) + x * 640 * this.gap; k.position.z = (lap ? -40 : 260) + x * 260;
-    if (this.cur.rig && s.kb.on) this.cur.rig.tick(dt);
+    if (this.cur.rig && s.kb.on && !this.own) this.cur.rig.tick(dt);
   }
   /* มุมกล้องของแต่ละปุ่มและหมวด หน่วยเป็นมิลลิเมตร */
   cam(name) {

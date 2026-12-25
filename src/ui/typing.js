@@ -4,12 +4,12 @@ import { h } from './dom.js';
 
 /* โหมดใช้คีย์บอร์ด: กดแป้นจริงแล้วปุ่มในโมเดลยุบตาม มีเสียง และข้อความขึ้นบนจอคอม */
 export class Typing {
-  constructor({ engine, setup, sound, get, set, exit, icons }) {
-    Object.assign(this, { engine, setup, sound, get, set, exit }); this.on = false; this.esc = 0; this.shift = false; this.caps = false; this.th = false; this.held = new Map(); this.taps = new Set();
+  constructor({ engine, setup, sound, get, set, exit, icons, own }) {
+    Object.assign(this, { engine, setup, sound, get, set, exit, own }); this.on = false; this.esc = 0; this.shift = false; this.caps = false; this.th = false; this.held = new Map(); this.taps = new Set();
     const coarse = matchMedia('(pointer:coarse)').matches;
     this.box = h('textarea', { class: 'typebox', 'aria-label': 'ข้อความที่พิมพ์', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', maxlength: '20000', ...(coarse ? { inputmode: 'none' } : {}), oninput: () => this.show() });
     this.lang = h('button', { type: 'button', title: 'ภาษาเมื่อคลิกปุ่มบนจอ', onclick: () => { this.th = !this.th; this.face(); this.box.focus(); } });
-    this.snd = h('select', { 'aria-label': 'เสียงพิมพ์', onchange: (e) => { set((d) => { d.kb.sound = e.target.value; }); this.apply(); sound.demo(this.demoKeys()); this.box.focus(); } }, [h('option', { value: 'auto' }, 'ตามสวิตช์จริง'), h('optgroup', { label: 'อัดจากสวิตช์จริง' }, SOUNDS.filter((x) => x.real).map((x) => h('option', { value: x.id }, x.name))), h('optgroup', { label: 'เสียงสังเคราะห์' }, SOUNDS.filter((x) => !x.real && x.id !== 'auto').map((x) => h('option', { value: x.id }, x.name)))]);
+    this.snd = h('select', { 'aria-label': 'เสียงพิมพ์', onchange: (e) => { set((d) => { (own() ? d.lap : d.kb).sound = e.target.value; }); this.apply(); sound.demo(this.demoKeys()); this.box.focus(); } }, [this.auto = h('option', { value: 'auto' }, 'ตามสวิตช์จริง'), h('optgroup', { label: 'เบาแบบโน้ตบุ๊ก' }, SOUNDS.filter((x) => x.lap).map((x) => h('option', { value: x.id }, x.name))), h('optgroup', { label: 'อัดจากสวิตช์จริง' }, SOUNDS.filter((x) => x.real).map((x) => h('option', { value: x.id }, x.name))), h('optgroup', { label: 'เสียงสังเคราะห์' }, SOUNDS.filter((x) => !x.real && !x.lap && x.id !== 'auto').map((x) => h('option', { value: x.id }, x.name)))]);
     this.vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', 'aria-label': 'ความดัง', oninput: (e) => { set((d) => { d.kb.vol = +e.target.value; }, '', true); sound.setVol(+e.target.value); }, onchange: () => this.box.focus() });
     this.fx = h('select', { 'aria-label': 'ไฟตอนกด', onchange: (e) => { set((d) => { d.kb.react = e.target.value; }); this.box.focus(); } }, REACTS.map(([v, t]) => h('option', { value: v }, t)));
     this.bar = h('div', { class: 'typebar', role: 'toolbar', 'aria-label': 'โหมดใช้คีย์บอร์ด' }, h('label', {}, h('span', {}, 'เสียง'), this.snd), h('label', { class: 'v' }, h('span', {}, 'ดัง'), this.vol), h('label', {}, h('span', {}, 'ไฟ'), this.fx), this.lang, h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(this.box.value); this.note('คัดลอกแล้ว'); } catch { this.box.select(); } this.box.focus(); } }, 'คัดลอก'), h('button', { type: 'button', onclick: () => { this.box.value = ''; this.show(); this.box.focus(); } }, 'ล้าง'), h('button', { type: 'button', class: 'x2', onclick: () => exit() }, icons.x, 'ออก'));
@@ -20,7 +20,7 @@ export class Typing {
   demoKeys() { const k = this.setup.rig?.sp.keys || []; return ['KeyH', 'KeyE', 'KeyL', 'KeyL', 'KeyO', 'Space'].map((c) => k.find((x) => x.code === c)).filter(Boolean); }
   note(t) { this.tip.textContent = t; clearTimeout(this.nt); this.nt = setTimeout(() => { this.tip.textContent = ''; }, 2600); }
   face() { this.lang.textContent = this.th ? 'ไทย' : 'EN'; }
-  apply() { const q = this.get().kb; this.snd.value = q.sound; this.vol.value = q.vol; this.fx.value = q.react; this.face(); }
+  apply() { const q = this.get().kb, o = this.own(); this.auto.textContent = o ? 'ตามเครื่อง' : 'ตามสวิตช์จริง'; this.snd.value = o ? this.get().lap.sound : q.sound; this.vol.value = q.vol; this.fx.value = q.react; this.face(); }
   open() { this.on = true; this.el.hidden = false; this.sound.start(); this.apply(); this.setup.typing(true); this.engine.lockTyping(true); this.show(); this.box.focus({ preventScroll: true }); this.note('พิมพ์บนแป้นจริงได้เลย หรือคลิกปุ่มบนจอ กด Esc สองครั้งเพื่อออก'); }
   close() { this.release(); this.on = false; this.el.hidden = true; this.box.blur(); this.setup.typing(false); this.engine.lockTyping(false); }
   show() { const p = this.setup.page; if (!p) return; this.t = performance.now(); p.on = true; p.accent = getComputedStyle(document.documentElement).getPropertyValue('--live').trim() || '#35c9ff'; p.draw(this.box.value, this.box.selectionStart ?? this.box.value.length); }

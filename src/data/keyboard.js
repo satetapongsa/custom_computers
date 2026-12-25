@@ -79,7 +79,8 @@ export const SWITCHES = [
 
 export const SOUNDS = [['auto', 'ตามสวิตช์จริง', 'เสียงของสวิตช์ เคส และเพลตที่ใส่อยู่'], ['thock', 'ท็อก', 'ทุ้มแน่น นุ่มหู'], ['creamy', 'ครีมมี่', 'นุ่มลื่น กลมกล่อม'], ['marble', 'ลูกแก้ว', 'เหมือนเม็ดฝนกระทบ'], ['clack', 'แคล็ก', 'ใสคม กระชับ'], ['click', 'คลิกกี้', 'กริ๊กสองจังหวะ'], ['spring', 'สปริงโบราณ', 'ดังกังวานแบบคอมรุ่นเก่า'], ['typewriter', 'พิมพ์ดีด', 'ก้านเหล็กตอกกระดาษ มีกระดิ่ง'], ['bubble', 'ฟองสบู่', 'ป๊อปน่ารัก'], ['silent', 'เงียบ', 'เบานุ่ม แทบไม่ได้ยิน'], ['chip', 'เกมตลับ', 'เสียงแปดบิต'],
   ['cream', 'NK Cream', 'นุ่มแน่น ครีมมี่', 1], ['holypanda', 'Holy Panda', 'ท็อกหนึบ เด้งมือ', 1], ['alpaca', 'Alpaca', 'ลื่นเบา กลมหู', 1], ['blackink', 'Gateron Ink Black', 'ทุ้มลึก แน่น', 1], ['redink', 'Gateron Ink Red', 'ทุ้มเบา ลื่น', 1], ['turquoise', 'Turquoise Tealios', 'เนียนใส ลื่นสุด', 1], ['mxblack', 'Cherry MX Black', 'หนักแน่น คลาสสิก', 1], ['mxbrown', 'Cherry MX Brown', 'สะดุดเบา ทำงานเพลิน', 1], ['mxblue', 'Cherry MX Blue', 'คลิกใส ดังชัด', 1], ['boxnavy', 'Kailh Box Navy', 'คลิกหนา หนักมือ', 1], ['bluealps', 'Alps Blue', 'คลิกแหลมยุคเก่า', 1], ['buckling', 'IBM Buckling Spring', 'สปริงดีดกังวาน', 1], ['topre', 'Topre', 'ตุบนุ่มแบบโดมยาง', 1],
-].map(([id, name, desc, real]) => ({ id, name, desc, real: !!real }));
+  ['lapmech', 'โน้ตบุ๊ก สวิตช์เตี้ย', 'ติ๊กเบา กระชับ แบบโน้ตบุ๊กเกมมิ่ง', 2], ['lapsoft', 'โน้ตบุ๊ก นุ่ม', 'แป้นบาง เบา กลมหู', 2], ['lapcream', 'โน้ตบุ๊ก ครีมมี่', 'ลื่นนุ่ม เก็บเสียง', 2], ['laptick', 'โน้ตบุ๊ก คลิกเบา', 'คลิกใสแต่ไม่ดัง', 2],
+].map(([id, name, desc, real]) => ({ id, name, desc, real: real === 1, lap: real === 2 }));
 export const PLATES = [['alu', 'อะลูมิเนียม', '#aeb3bb'], ['brass', 'ทองเหลือง', '#c9a24a'], ['pc', 'โพลีคาร์บอเนต', '#d9e2ea'], ['fr4', 'ไฟเบอร์กลาส', '#23262b'], ['pom', 'พีโอเอ็ม', '#ecebe4']];
 export const LEGENDS = [['th', 'ไทยและอังกฤษ'], ['en', 'อังกฤษ'], ['none', 'ไม่มีตัวอักษร']];
 

@@ -1,4 +1,4 @@
-import { LAPTOPS, LAP_CPUS, LAP_GPUS, APPLE_CHIPS, MACS, MONITORS, MICE, PADS, PAD_SIZES, DESKS, KEYBOARDS, LAYOUTS, LEGENDS, SCREENS, lapSsds, macSsds, byId } from '../data/index.js';
+import { LAPTOPS, LAP_CPUS, LAP_GPUS, APPLE_CHIPS, MACS, MONITORS, MICE, PADS, PAD_SIZES, DESKS, KEYBOARDS, LAYOUTS, LEGENDS, SOUNDS, SCREENS, lapSsds, macSsds, byId } from '../data/index.js';
 import { FINISHES, SKINS, STANDS, zoneOf } from '../state.js';
 import { kbSpec } from '../parts/kb-layout.js';
 import { lapSpec } from '../parts/laptop.js';
@@ -63,8 +63,8 @@ export const BENCH_PANELS = {
   },
   lapkeys(s, set, redraw, act) {
     const S = lapSpec(s), { q, m } = S, put = (k) => (v) => set((d) => { d.lap[k] = v; }), Z = zoneOf(s, 'laptop'); void redraw;
-    return [now('แป้นพิมพ์', `ไฟใต้แป้น${Z.on ? '' : 'ปิดอยู่'}`, m.white && !s.rgb.zones.laptop ? 'เดิมเป็นไฟขาว เลือกสีเพื่อเปลี่ยนเป็น RGB' : 'แต่งสีแป้น ตัวอักษร และไฟได้'), s.kb.on ? null : h('button', { type: 'button', class: 'btn go', onclick: act.type }, 'ใช้แป้นนี้พิมพ์จริง'),
-      card2(one('ปุ่ม', 'สีปุ่ม', q.key, S.key, put('key')), one('ตัวอักษร', 'สีตัวอักษร', q.leg, S.leg, put('leg')), pickRow('ภาษาบนปุ่ม', LEGENDS, q.legend, put('legend'))), h('div', { class: 'parts' }, h('h3', {}, 'ไฟใต้แป้น')), lightCard(s, set, 'laptop'), s.rgb.zones.laptop ? h('button', { type: 'button', class: 'btn', onclick: () => set((d) => { delete d.rgb.zones.laptop; }) }, 'คืนไฟเดิม') : null];
+    return [now('แป้นพิมพ์', `ไฟใต้แป้น${Z.on ? '' : 'ปิดอยู่'}`, m.white && !s.rgb.zones.laptop ? 'เดิมเป็นไฟขาว เลือกสีเพื่อเปลี่ยนเป็น RGB' : 'แต่งสีแป้น ตัวอักษร และไฟได้'), h('button', { type: 'button', class: 'btn go', onclick: act.type }, 'ใช้แป้นนี้พิมพ์จริง'),
+      card2(one('ปุ่ม', 'สีปุ่ม', q.key, S.key, put('key')), one('ตัวอักษร', 'สีตัวอักษร', q.leg, S.leg, put('leg')), pickRow('ภาษาบนปุ่ม', LEGENDS, q.legend, put('legend'))), h('div', { class: 'parts snd' }, h('h3', {}, 'เสียงพิมพ์'), [{ id: 'auto', name: 'ตามเครื่อง', desc: m.apple || m.white ? 'รุ่นนี้ได้เสียงนุ่ม' : 'รุ่นนี้ได้เสียงสวิตช์เตี้ย' }, ...SOUNDS.filter((x) => x.lap)].map((x) => h('button', { type: 'button', 'aria-pressed': String(x.id === q.sound), onclick: () => { put('sound')(x.id); act.demo(); } }, h('b', {}, x.name), h('small', {}, x.desc)))), card2(slider('ความดัง', 0, 1, 0.05, s.kb.vol, (v) => `${Math.round(v * 100)}%`, (v) => set((d) => { d.kb.vol = v; }, '', true))), h('div', { class: 'parts' }, h('h3', {}, 'ไฟใต้แป้น')), lightCard(s, set, 'laptop'), s.rgb.zones.laptop ? h('button', { type: 'button', class: 'btn', onclick: () => set((d) => { delete d.rgb.zones.laptop; }) }, 'คืนไฟเดิม') : null];
   },
   inside(s, set, redraw, act) {
     const L = layersOf(s), U = act.unit; void set;
