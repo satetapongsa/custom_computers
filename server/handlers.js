@@ -57,12 +57,14 @@ export function createApp({ db, secret, bits = BITS, now = Date.now }) {
     },
     'POST profile': async (q) => {
       guard(q); await limit(q, 'pub', 40, 3600); const d = await body(q); if (d.hp) throw new Fail(400, 'รูปแบบข้อมูลไม่ถูกต้อง'); const c = checkName(d.name); if (c.error) throw new Fail(422, c.error); if (!MODES.includes(d.mode)) throw new Fail(422, 'เลือกโหมดเครื่องก่อน');
-      const b = publicBuild(d.build, d.mode); let me = await owner(q), head = {}, code;
+      const b = publicBuild(d.build, d.mode); const me = await owner(q);
       if (!me) {
-        await proof(d.pow); if ((await db('select 1 from profiles where name_key = $1', [c.key])).length) throw new Fail(409, 'ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น'); await limit(q, 'join', 6, 86400); const id = mint(); code = randomBytes(15).toString('hex').toUpperCase().match(/.{5}/g).join('-');
-        [me] = await db('insert into profiles (name, name_key, token_hash, recovery_hash) values ($1, $2, $3, $4) returning id, name', [c.name, c.key, id.who, sha(code)]).catch(dup); head = setCookie(q, id.cookie);
-      } else if (me.name !== c.name) await db('update profiles set name = $2, name_key = $3 where id = $1', [me.id, c.name, c.key]).catch(dup);
-      await db('insert into builds (profile_id, mode, build, score) values ($1, $2, $3::jsonb, $4) on conflict (profile_id, mode) do update set build = excluded.build, score = excluded.score, updated_at = now()', [me.id, d.mode, JSON.stringify(b), score(b)]); return json({ name: c.name, code }, 200, head);
+        await proof(d.pow); if ((await db('select 1 from profiles where name_key = $1', [c.key])).length) throw new Fail(409, 'ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น'); await limit(q, 'join', 6, 86400); const id = mint(), code = randomBytes(15).toString('hex').toUpperCase().match(/.{5}/g).join('-');
+        /* สร้างชื่อและชุดในคำสั่งเดียว พลาดอย่างใดอย่างหนึ่งจะไม่เหลือชื่อค้าง */
+        await db('with p as (insert into profiles (name, name_key, token_hash, recovery_hash) values ($1, $2, $3, $4) returning id) insert into builds (profile_id, mode, build, score) select id, $5, $6::jsonb, $7::int from p', [c.name, c.key, id.who, sha(code), d.mode, JSON.stringify(b), score(b)]).catch(dup); return json({ name: c.name, code }, 200, setCookie(q, id.cookie));
+      }
+      if (me.name !== c.name) await db('update profiles set name = $2, name_key = $3 where id = $1', [me.id, c.name, c.key]).catch(dup);
+      await db('insert into builds (profile_id, mode, build, score) values ($1, $2, $3::jsonb, $4) on conflict (profile_id, mode) do update set build = excluded.build, score = excluded.score, updated_at = now()', [me.id, d.mode, JSON.stringify(b), score(b)]); return json({ name: c.name });
     },
     /* ลบถาวรทั้งโปรไฟล์ หรือเฉพาะโหมดเดียว */
     'DELETE profile': async (q) => { guard(q); await limit(q, 'pub', 40, 3600); const d = await body(q), me = await owner(q); if (!me) throw new Fail(401, 'ไม่พบโปรไฟล์ของเครื่องนี้'); if (d.mode !== undefined) { if (!MODES.includes(d.mode)) throw new Fail(422, 'เลือกโหมดเครื่องก่อน'); await db('delete from builds where profile_id = $1 and mode = $2', [me.id, d.mode]); } else await db('delete from profiles where id = $1', [me.id]); return json({ ok: true }); },
