@@ -2,6 +2,8 @@
 
 A 3D gaming PC builder that runs in your browser. Swap every part, change the RGB lighting, set up your desk, and type on a mechanical keyboard with sound.
 
+**Live demo:** https://customcomputers.vercel.app
+
 ## 1. Install the tools
 
 You need two free tools:
