@@ -43,7 +43,7 @@ export class Engine {
   resize() {
     if (this.q && this.dpr !== (devicePixelRatio || 1)) this.native();
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; if (!this.composer) return; const k = `${w}x${h}@${this.pr.toFixed(2)}`; if (k !== this.size) { this.size = k; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h); this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); const b = Math.min(0.5 * this.pr, 1100 / w); this.bloom.setSize(w * b, h * b); }
-    this.camera.aspect = w / h; const turned = this.w !== w || this.h !== h; this.w = w; this.h = h; this.applyOffset(); if (this.lock && turned) this.poseTyping(true);
+    this.camera.aspect = w / h; const turned = this.w !== w || this.h !== h; this.w = w; this.h = h; this.applyOffset(); if (this.lock && turned) { if (this.lock === 'screen') { this.poseScreen(true); this.onScreen?.(this.rect); } else this.poseTyping(true); }
   }
   /* เลื่อนจุดกึ่งกลางภาพให้พ้นแผงควบคุม */
   setOffset(x, y) { this.off = [x, y]; this.applyOffset(); }
@@ -94,6 +94,13 @@ export class Engine {
   /* ล็อกมุมก้มลง 30 องศาจากหน้าโต๊ะ เห็นคีย์บอร์ดเต็มและขอบล่างของจอ */
   lockTyping(on) {
     this.lock = on; this.controls.enabled = !on; this.spin = on ? false : this.spin; if (on) { this.shown = 'typing'; this.applyOffset(); this.poseTyping(); } else { this.applyOffset(); }
+  }
+  /* ล็อกกล้องให้ตั้งฉากกับจอ เพื่อวางหน้าต่างเว็บทับพอดีกับภาพบนจอ */
+  lockScreen(on) { this.lock = on ? 'screen' : false; this.controls.enabled = !on; if (on) { this.spin = false; this.turn = null; this.body.root.rotation.y = 0; this.shown = 'screen'; this.onTurn?.(); } this.applyOffset(); if (on) this.poseScreen(); }
+  poseScreen(snap = false) {
+    const o = this.setup.panel(); if (!o) return; o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, M = o.matrixWorld, V = (x, y, z) => new THREE.Vector3(x, y, z), k = M.getMaxScaleOnAxis(), sw = (b.max.x - b.min.x) * k, sh = (b.max.y - b.min.y) * k, up = V(0, 1, 0).transformDirection(M), n = V(0, 0, 1).transformDirection(M);
+    const top = 52, gap = 12, { w, h } = this, f = Math.min((w - gap * 2) / sw, (h - top - gap) / sh), c = V((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z).applyMatrix4(M), W = sw * f, H = sh * f; this.rect = { x: (w - W) / 2, y: top + (h - top - gap - H) / 2, w: W, h: H }; const tgt = c.addScaledVector(up, (this.rect.y + H / 2 - h / 2) / f), pos = tgt.clone().addScaledVector(n, h / 2 / Math.tan(this.camera.fov * Math.PI / 360) / f);
+    if (W < 700 || H < 480) this.rect = { x: 0, y: top, w, h: h - top, full: true }; if (snap) { this.fly = null; this.controls.target.copy(tgt); this.camera.position.copy(pos); } else this.goto(tgt, pos, 1.1);
   }
   /* แก้สมการหาจุดยืนกล้อง: ขอบบนภาพพอดีส่วนล่างของจอ ขอบล่างพอดีหน้าคีย์บอร์ด โดยมุมก้มคงที่ */
   poseTyping(snap = false) {

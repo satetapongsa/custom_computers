@@ -56,7 +56,7 @@ test('ชุดโต๊ะคอมวางพอดีทุกแบบ จ�
 });
 test('ค่าชุดโต๊ะและสีแต่งเองที่ผิดถูกคัดทิ้ง', () => {
   const s = sanitize({ setup: { monitor: 'x', count: 99, spot: '__proto__', topHex: 'url(1)', monColor: 'red', deskW: 1e9, screen: 'http://x' }, tint: { gpu: { a: '#ff0000' }, ram: { a: 'expression()' }, evil: { a: '#ffffff' } } });
-  assert.equal(s.setup.monitor, DEFAULTS.setup.monitor); assert.equal(s.setup.count, 1); assert.equal(s.setup.spot, 'right'); assert.equal(s.setup.topHex, DEFAULTS.setup.topHex); assert.equal(s.setup.monColor, ''); assert.equal(s.setup.screen, 'valley');
+  assert.equal(s.setup.monitor, DEFAULTS.setup.monitor); assert.equal(s.setup.count, 1); assert.equal(s.setup.spot, 'right'); assert.equal(s.setup.topHex, DEFAULTS.setup.topHex); assert.equal(s.setup.monColor, ''); assert.equal(s.setup.screen, 'win');
   assert.deepEqual(s.tint, { gpu: { a: '#ff0000', b: '#ff0000' } }); assert.deepEqual(decode(encode(s)), s);
 });
 

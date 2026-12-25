@@ -112,10 +112,11 @@ function buildDesk(k, w, kind, hex, metalHex) {
 
 /* ชุดโต๊ะคอม: สร้างใหม่เฉพาะชิ้นที่เปลี่ยน การเลื่อนตำแหน่งไม่ต้องสร้างใหม่ */
 export class Setup {
-  constructor() { this.root = new THREE.Group(); this.root.name = 'setup'; this.root.scale.setScalar(0.01); this.slots = {}; this.L = null; this.dim = null; }
+  constructor() { this.root = new THREE.Group(); this.root.name = 'setup'; this.root.scale.setScalar(0.01); this.slots = {}; this.L = null; this.dim = null; this.win = null; }
   put(name, key, build) { const cur = this.slots[name]; if (cur?.key === key) return cur; if (cur) this.free(cur); const n = build(); n.key = key; n.group.userData.part = name; this.slots[name] = n; this.root.add(n.group); return n; }
   free(s) { dispose(s.group); s.own?.forEach((x) => x.dispose()); }
   screen(kind, m, info, img, a, b) {
+    if (kind === 'win' && this.win) { this.win.fit(m.asp); return { mat: this.win.mat, own: [], dim: this.win.mat }; }
     if (isShader(kind)) { const s = shaderScreen(kind); s.uniforms.uR.value = m.asp; return { mat: s, own: [] }; }
     if (kind === 'off' || (kind === 'image' && !img)) return { mat: new THREE.MeshStandardMaterial({ color: '#050506', roughness: 0.16, metalness: 0 }), own: [] };
     const t = kind === 'image' ? imageTexture(img, m.asp) : specTexture(m.asp, info, a, b), mat = new THREE.MeshBasicMaterial({ map: t }); return { mat, own: [t, mat], dim: mat };
@@ -143,10 +144,15 @@ export class Setup {
   }
   drop(k) { if (this.slots[k]) { this.free(this.slots[k]); delete this.slots[k]; } }
   /* สลับภาพบนจอเป็นหน้ากระดาษที่พิมพ์อยู่ โดยไม่ต้องสร้างจอใหม่ */
-  typing(on) { this.type = on; const mo = this.host; if (!mo) return; if (on) { this.page ||= new TypeScreen(); this.page.fit(mo.asp); } const to = on ? this.page.mat : mo.smat; mo.group.traverse((o) => { if (o.material === mo.smat || (this.page && o.material === this.page.mat)) o.material = to; }); }
+  typing(on) { this.type = on; const mo = this.host; if (!mo) return; if (on) { this.page ||= new TypeScreen(); this.page.fit(mo.asp); } this.face(); }
+  /* สลับเป็นเดสก์ท็อป Windows ระหว่างใช้คอม */
+  desk(on) { this.useWin = on; const mo = this.host; if (!mo) return; if (on) this.win.fit(mo.asp); this.face(); }
+  face() { const mo = this.host, all = [mo.smat, this.page?.mat, this.win?.mat], to = this.type ? this.page.mat : this.useWin ? this.win.mat : mo.smat; mo.group.traverse((o) => { if (o.isMesh && all.includes(o.material)) o.material = to; }); }
+  /* แผ่นภาพของจอหลัก */
+  panel() { const mo = this.host, all = [mo?.smat, this.page?.mat, this.win?.mat]; let r = null; mo?.group.traverse((o) => { if (!r && o.isMesh && o.material && all.includes(o.material)) r = o; }); return r; }
   /* ตอนแยกชิ้นให้เหลือแต่โต๊ะ จะได้ไม่บังชิ้นส่วน */
   clear(v) { for (const k in this.slots) if (k !== 'desk') this.slots[k].group.visible = !v; }
-  tick(dt = 0) { this.rig?.tick(dt); if (this.type) this.page.mat.color.setScalar(zones.desk.u.uPower.value); if (this.dim) { const z = zones.desk.u, k = 0.95 * z.uPower.value; this.dim.color.setScalar(k); } }
+  tick(dt = 0) { this.rig?.tick(dt); if (this.type) this.page.mat.color.setScalar(zones.desk.u.uPower.value); if (this.useWin) this.win.mat.color.setScalar(0.95 * zones.desk.u.uPower.value); if (this.dim) { const z = zones.desk.u, k = 0.95 * z.uPower.value; this.dim.color.setScalar(k); } }
   focus(cat) {
     const L = this.L; if (!L) return null; const V = (p) => new THREE.Vector3(...p).multiplyScalar(0.01), f = cat === 'all' && L.view ? L.view : L.box, w = f.x1 - f.x0;
     if (cat === 'monitor') { const n = L.mons.length, mw = n === 2 ? L.fw * 2 : L.fw, c = [(L.mons[0].p[0] + L.mons[n - 1].p[0]) / 2, L.mons[0].p[1] - 40, L.mons[0].p[2]]; return { target: V(c), dir: new THREE.Vector3(0.36 * L.side * -1, 0.13, 1), size: [mw * (this.curve ? 1.24 : 1.12), L.sh + 210] }; }

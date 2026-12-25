@@ -16,7 +16,7 @@ export const DEFAULTS = {
   cables: { type: 'sleeved', a: '#1b1c20', b: '#7d828c', pattern: 'mix' },
   rgb: { all: { mode: 'wave', a: '#00d5ff', b: '#ff2bd6', speed: 0.2, bright: 0.4, on: true }, zones: {} },
   /* ชุดโต๊ะคอม ค่าว่างหมายถึงใช้สีเดิมของรุ่นนั้น */
-  setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'valley', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '', bar: false, halo: false, grip: '' },
+  setup: { on: true, spot: 'right', monitor: 'asus-rog-swift-oled-pg27ucdm', count: 1, stand: 'stock', monColor: '', screen: 'win', mouse: 'logitech-g-pro-x-superlight-2', mouseColor: '', pad: 'razer-gigantus-v2', padSize: 'l', padArt: '', padA: '', padB: '', desk: 'any-walnut-frame', deskW: 1600, top: '', topHex: '#3a4a5e', legs: '', bar: false, halo: false, grip: '' },
   /* คีย์บอร์ด ค่าว่างหมายถึงใช้ของเดิมที่มากับรุ่น */
   kb: { on: true, id: 'keychron-q1-pro', layout: '', caps: '', profile: '', a: '', m: '', c: '', leg: '', legend: 'th', shine: '', sw: '', plate: '', body: '', accent: '', rest: 'none', react: 'ripple', sound: 'auto', vol: 0.7, paint: {} },
   /* สีที่ผู้ใช้แต่งเองรายชิ้น มีเฉพาะชิ้นที่แต่ง */
@@ -155,7 +155,7 @@ export function relight(s) {
 }
 export function load() {
   const h = typeof location !== 'undefined' && location.hash.startsWith('#b=') ? decode(location.hash.slice(3)) : null; if (h) return h;
-  try { const t = localStorage.getItem(KEY); const old = !localStorage.getItem(LOOK); localStorage.setItem(LOOK, '1'); if (t) { const s = sanitize(JSON.parse(t)); if (old) { relight(s); localStorage.setItem(KEY, JSON.stringify(s)); } return s; } } catch { /* ใช้ค่าเริ่มต้น */ }
+  try { const t = localStorage.getItem(KEY); const v = Number(localStorage.getItem(LOOK)) || 0; localStorage.setItem(LOOK, '2'); if (t) { const s = sanitize(JSON.parse(t)); if (v < 2) { if (v < 1) relight(s); if (s.setup.screen === 'valley') s.setup.screen = 'win'; localStorage.setItem(KEY, JSON.stringify(s)); } return s; } } catch { /* ใช้ค่าเริ่มต้น */ }
   return sanitize(clone(DEFAULTS));
 }
 let timer; export function save(s) { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* พื้นที่เต็ม */ } }, 400); }

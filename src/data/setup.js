@@ -21,7 +21,7 @@ export const MONITORS = [
 export const screenSize = (m) => { const d = m.size * 25.4, h = d / Math.hypot(m.asp, 1); return [Math.round(h * m.asp), Math.round(h)]; };
 /* ความกว้างที่ตัวจอกินพื้นที่หลังโค้งแล้ว */
 export const footprint = (m) => { const [w] = screenSize(m); return Math.round(m.r ? 2 * m.r * Math.sin(w / 2 / m.r) : w) + 14; };
-export const SCREENS = [['valley', 'หุบเขานีออน'], ['space', 'อวกาศ'], ['race', 'ถนนซินธ์เวฟ'], ['flow', 'คลื่นสีตามไฟ'], ['spec', 'สเปกเครื่องนี้'], ['image', 'รูปของฉัน'], ['off', 'ปิดจอ']];
+export const SCREENS = [['win', 'Windows 11'], ['valley', 'หุบเขานีออน'], ['space', 'อวกาศ'], ['race', 'ถนนซินธ์เวฟ'], ['flow', 'คลื่นสีตามไฟ'], ['spec', 'สเปกเครื่องนี้'], ['image', 'รูปของฉัน'], ['off', 'ปิดจอ']];
 
 /* ---------- เมาส์ ----------
    shape: sym สมมาตร, ergo เข้ามือขวา, wing มีเหลี่ยม, mmo ปุ่มข้างเยอะ / dims: ยาว กว้าง สูง */
