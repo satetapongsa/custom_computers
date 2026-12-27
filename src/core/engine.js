@@ -123,7 +123,7 @@ export class Engine {
     if (this.fly) { const f = this.fly; f.t = Math.min(1, f.t + dt / f.d); const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.controls.target.lerpVectors(f.a, f.b, k); const sp = new THREE.Spherical(f.s.radius + (f.e.radius - f.s.radius) * k, f.s.phi + (f.e.phi - f.s.phi) * k, f.s.theta + f.dt * k); this.camera.position.setFromSpherical(sp).add(this.controls.target); if (f.t >= 1) this.fly = null; }
     this.controls.dampingFactor = 1 - Math.exp(-dt * 5); this.controls.update(dt); const lo = this.floor + 0.12; if (this.camera.position.y < lo) this.camera.position.y = lo;
     if (this.bench) this.unit.tick(dt, s); else this.pc.tick(dt, s); this.setup.tick(dt); tickLeds(dt, this.body.power, this.body.inv); tickLcd(this.t); this.set.tick?.(this.t, dt, this.scene);
-    if (this.cover?.image) { const i = this.cover.image, a = this.w / this.h, b = i.width / i.height; this.cover.matrixAutoUpdate = true; if (a > b) { this.cover.repeat.set(1, b / a); this.cover.offset.set(0, (1 - b / a) / 2); } else { this.cover.repeat.set(a / b, 1); this.cover.offset.set((1 - a / b) / 2, 0); } }
+    this.fitCover();
     this.renderer.info.reset(); this.composer.render(dt); for (const f of this.onTick) f(this.t, dt);
     // ปรับความละเอียดอัตโนมัติเมื่อเฟรมเรตตก
     if (raw < 0.1) { this.acc += raw; this.n++; } if (this.acc > 0.8) { this.fps = this.n / this.acc; this.acc = 0; this.n = 0; if (this.qn === 'auto' && !document.hidden) this.adapt(); }
@@ -138,5 +138,21 @@ export class Engine {
     this.slow = 0; if (f > goal * 0.96 && this.pr < this.maxPr && this.t > (this.rest || 0)) { this.rest = this.t + 40; set(Math.min(this.maxPr, this.pr * 1.12)); }
   }
   shot() { this.composer.render(0); return new Promise((r) => this.renderer.domElement.toBlob(r, 'image/png')); }
+  fitCover() { if (!this.cover?.image) return; const i = this.cover.image, a = this.w / this.h, b = i.width / i.height; this.cover.matrixAutoUpdate = true; if (a > b) { this.cover.repeat.set(1, b / a); this.cover.offset.set(0, (1 - b / a) / 2); } else { this.cover.repeat.set(a / b, 1); this.cover.offset.set((1 - a / b) / 2, 0); } }
+  /* ภาพนิ่งตามขนาดที่ขอ ทำจบในจังหวะเดียวแล้วคืนกล้องกับขนาดจอเดิม จึงไม่เห็นภาพกระตุก
+     view ว่างคือใช้มุมที่ดูอยู่ shift คือเลื่อนตัวเครื่องไปด้านข้างเป็นพิกเซล */
+  still(w, h, view = '', shift = 0) {
+    const cam = this.camera, tg = this.controls.target, root = this.body.root, k = matchMedia('(pointer:coarse)').matches ? 1 : 2, keep = { p: cam.position.clone(), q: cam.quaternion.clone(), t: tg.clone(), a: root.rotation.y, fly: this.fly, shown: this.shown, turn: this.turn, off: this.off, w: this.w, h: this.h };
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    try {
+      this.w = w; this.h = h; cam.aspect = w / h; this.off = [shift, 0]; this.applyOffset();
+      if (view) { this.view(view); if (this.turn != null) root.rotation.y = this.turn; if (this.fly) { tg.copy(this.fly.b); cam.position.setFromSpherical(this.fly.e).add(tg); } cam.position.y = Math.max(cam.position.y, this.floor + 0.12); cam.lookAt(tg); }
+      this.renderer.setPixelRatio(k); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(k); this.composer.setSize(w, h); this.bloom.setSize(w / 2, h / 2); this.fitCover(); this.composer.render(0);
+      const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(this.renderer.domElement, 0, 0, w, h);
+    } finally {
+      cam.position.copy(keep.p); cam.quaternion.copy(keep.q); tg.copy(keep.t); root.rotation.y = keep.a; Object.assign(this, { fly: keep.fly, shown: keep.shown, turn: keep.turn, off: keep.off, w: keep.w, h: keep.h }); this.size = ''; this.resize(); this.fitCover(); this.composer.render(0);
+    }
+    return out;
+  }
   pick(x, y) { const rc = this.ray(x, y), hits = rc.intersectObjects([this.body.root, this.setup.root].filter((r) => r.visible), true); for (const h of hits) { let o = h.object; if (h.object.material?.transparent && h.object.material.depthWrite === false) continue; if (!o.visible) continue; while (o && !o.userData.part && o !== this.body.root && o !== this.setup.root) { if (!o.visible) break; o = o.parent; } if (o?.visible && o.userData.part) return o.userData.part; } return null; }
 }
