@@ -19,10 +19,11 @@ import { CATS, groupsOf, PANELS, summary } from './ui/panels.js';
 import { Tags } from './ui/tags.js';
 import { Typing } from './ui/typing.js';
 import { Board } from './ui/board.js';
+import { drawCard, drawCover, cleanBy, SIZES, BY_MAX } from './ui/card.js';
 import { KeySound, voiceOf, lapVoice } from './core/keysound.js';
 import { kbSpec } from './parts/kb-layout.js';
 import { LAPTOPS, byId } from './data/index.js';
-import { h } from './ui/dom.js';
+import { h, row, seg } from './ui/dom.js';
 
 const $ = (s) => document.querySelector(s), ic = (i, z = 20) => icon(i, { width: z, height: z, 'stroke-width': 1.7, 'aria-hidden': 'true' });
 const ICONS = { custom: Wrench, monitor: Monitor, keyboard: Keyboard, mouse: Mouse, pad: RectangleHorizontal, desk: Table2, case: PcCase, cpu: Cpu, board: CircuitBoard, ram: MemoryStick, gpu: Gpu, cooler: Droplets, fans: Fan, psu: PlugZap, ssd: HardDrive, cables: Cable, rgb: Lightbulb, scene: Img, lapmodel: Laptop, lapspec: Microchip, lapbody: Palette, lapkeys: Keyboard, inside: Layers };
@@ -76,7 +77,7 @@ pbody.addEventListener('change', (e) => { if (e.target.type === 'color') setTime
 let drawnCat = '';
 function draw() {
   drawRail(); drawMode();
-  const top = pbody.querySelector('.items')?.scrollTop || 0, bt = pbody.scrollTop, tab = () => S.mode + cat + (pbody.querySelector('[role=tab][aria-selected=true]')?.textContent || ''); title.textContent = CATS.find((c) => c[0] === cat)[1]; pbody.replaceChildren(...PANELS[cat](S, set, draw, { image: pickImage, open: (k) => { if (k !== cat) openCat(k); }, type: () => typeMode(true, cat === 'keyboard' && S.kb.on), painting: () => brush !== null, brush: (v) => { brush = v; document.body.classList.toggle('brush', v !== null); }, bare, unit, explode, near, angle: (v) => { unit.shut = false; press(bGl, false); unit.angTo = v; set((d) => { d.lap.angle = v; }, '', true); }, demo: () => setTimeout(() => { voice(); sound.demo(typing.demoKeys()); }, 0) }).flat().filter(Boolean)); if (cat === 'custom') pbody.append(h('button', { type: 'button', class: 'btn pubb', onclick: () => board.publish() }, 'เผยแพร่ขึ้นกระดานอันดับ'));
+  const top = pbody.querySelector('.items')?.scrollTop || 0, bt = pbody.scrollTop, tab = () => S.mode + cat + (pbody.querySelector('[role=tab][aria-selected=true]')?.textContent || ''); title.textContent = CATS.find((c) => c[0] === cat)[1]; pbody.replaceChildren(...PANELS[cat](S, set, draw, { image: pickImage, open: (k) => { if (k !== cat) openCat(k); }, type: () => typeMode(true, cat === 'keyboard' && S.kb.on), painting: () => brush !== null, brush: (v) => { brush = v; document.body.classList.toggle('brush', v !== null); }, bare, unit, explode, near, angle: (v) => { unit.shut = false; press(bGl, false); unit.angTo = v; set((d) => { d.lap.angle = v; }, '', true); }, demo: () => setTimeout(() => { voice(); sound.demo(typing.demoKeys()); }, 0) }).flat().filter(Boolean)); if (cat === 'custom') pbody.append(h('button', { type: 'button', class: 'btn ghost cardb', onclick: () => share() }, 'ทำการ์ดอวดสเปก'), h('button', { type: 'button', class: 'btn pubb', onclick: () => board.publish() }, 'เผยแพร่ขึ้นกระดานอันดับ'));
   const it = pbody.querySelector('.items'), same = drawnCat === tab(); if (same) { pbody.scrollTop = bt; if (it) it.scrollTop = top; } else { pbody.scrollTop = 0; if (it) { const s = it.querySelector('[aria-selected=true]'); if (s) it.scrollTop = Math.max(0, s.offsetTop - it.offsetTop - 60); } } drawnCat = tab();
   rail.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(panelOpen && b.dataset.k === cat)));
 }
@@ -144,7 +145,7 @@ const mW = h('b'), mT = h('span'), mBar = h('i'), fps = h('small', { class: 'fps
 const meterEl = h('button', { type: 'button', class: 'meter', 'aria-label': 'ดูกำลังไฟ', onclick: () => { const k = { pc: 'psu', lap: 'lapspec' }[S.mode]; if (!(cat === k && panelOpen)) openCat(k); } }, h('span', { class: 'mt' }, mW, mT), h('span', { class: 'mb' }, mBar));
 function meter() { const p = power(S); mW.textContent = `${p.load} วัตต์`; mT.textContent = `จาก ${p.cap}`; mBar.style.width = `${Math.min(100, p.load / p.cap * 100)}%`; meterEl.classList.toggle('bad', !p.ok); }
 const dlg = h('dialog', { onclick: (e) => { if (e.target === dlg) dlg.close(); } });
-function modal(t, ...kids) { dlg.replaceChildren(h('div', { class: 'dl' }, h('header', {}, h('h2', {}, t), h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด', onclick: () => dlg.close() }, ic(X))), ...kids)); dlg.showModal(); }
+function modal(t, ...kids) { dlg.classList.remove('cardd'); dlg.replaceChildren(h('div', { class: 'dl' }, h('header', {}, h('h2', {}, t), h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด', onclick: () => dlg.close() }, ic(X))), ...kids)); dlg.showModal(); }
 const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { modal('คัดลอกเอง', h('textarea', { readonly: true, rows: '6' }, t)); } };
 function resetView() { engine.turn = null; pc.root.rotation.y = unit.root.rotation.y = 0; ang.value = 0; angT.textContent = '0°'; }
 const head = h('div', { class: 'head' }, h('h1', {}, 'จัดคอม 3 มิติ'), modeBar, h('div', { class: 'hb' },
@@ -155,7 +156,24 @@ const head = h('div', { class: 'head' }, h('h1', {}, 'จัดคอม 3 ม�
   h('button', { type: 'button', class: 'pconly', onclick: () => modal('ชุดสำเร็จ', h('div', { class: 'presets' }, PRESETS.map((p) => h('button', { type: 'button', onclick: () => { dlg.close(); S = applyPreset(p, S.view, S.setup, S.kb); save(S); resetView(); sync().then(() => engine.view('all')); draw(); meter(); } }, h('i', {}, p.sw.map((c) => h('b', { style: { background: c } }))), h('span', {}, p.name))))) }, ic(Sparkles, 17), h('span', {}, 'ชุดสำเร็จ')),
   h('button', { type: 'button', onclick: () => { S = randomBuild(S); save(S); sync(); draw(); meter(); } }, ic(Shuffle, 17), h('span', {}, 'สุ่ม')),
   h('button', { type: 'button', onclick: () => { const l = summary(S), p = power(S); modal('สรุปสเปก', h('dl', {}, l.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), h('p', { class: `hint ${p.ok ? '' : 'bad'}` }, S.mode !== 'pc' ? `กินไฟสูงสุดราว ${p.load} วัตต์ ${S.mode === 'lap' ? 'อะแดปเตอร์' : 'ภาคจ่ายไฟ'}ราว ${p.cap} วัตต์ (ประมาณการ)` : p.ok ? `กินไฟราว ${p.load} วัตต์ เพาเวอร์ ${S.psu.watt} วัตต์พอเหลือ` : `กินไฟราว ${p.load} วัตต์ ควรใช้เพาเวอร์ ${p.rec} วัตต์ขึ้นไป`), h('button', { type: 'button', class: 'btn', onclick: () => copy(l.map((x) => x.join(': ')).join('\n'), 'คัดลอกสเปกแล้ว') }, 'คัดลอกรายการ')); } }, ic(ListChecks, 17), h('span', {}, 'สรุป')),
-  h('button', { type: 'button', onclick: () => copy(`${location.origin}${location.pathname}#b=${encode(S)}`, 'คัดลอกลิงก์แล้ว') }, ic(Share2, 17), h('span', {}, 'แชร์'))), meterEl);
+  h('button', { type: 'button', onclick: () => share() }, ic(Share2, 17), h('span', {}, 'แชร์'))), meterEl);
+
+/* การ์ดอวดสเปกและลิงก์แชร์ ชื่อบนการ์ดจำไว้ในเบราว์เซอร์นี้ */
+const SHOTS = [['hero', 'ตัวเครื่อง'], ['all', 'ทั้งโต๊ะ'], ['', 'มุมที่ดูอยู่']]; let cardOpt = { size: 'tall', view: 'hero' };
+function share() {
+  if (!engine || busy || !(pc.P || unit.cur)) return; let by = ''; try { by = cleanBy(safe?.getItem('pc3d-by')); } catch { /* เบราว์เซอร์ปิดที่เก็บข้อมูล */ }
+  const url = `${location.origin}${location.pathname}#b=${encode(S)}`, pic = h('div', { class: 'cardpic' }), opts = h('div', { class: 'cardopt' }), cache = {}; let cv, t;
+  const file = () => new Promise((r) => cv.toBlob((b) => r(b && new File([b], 'my-pc-card.png', { type: 'image/png' })), 'image/png'));
+  const paint = () => { const o = cardOpt; cv = drawCard(S, summary(S), { size: o.size, by, pic: (w, hh) => (cache[o.size + o.view] ||= engine.still(w, hh, o.view)) }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ตัวอย่างการ์ดสเปก'); pic.replaceChildren(cv); };
+  const pick = (k) => (v) => { cardOpt = { ...cardOpt, [k]: v }; bar(); paint(); }, bar = () => opts.replaceChildren(row('ขนาด', seg(Object.entries(SIZES).map(([k, z]) => [k, z.name]), cardOpt.size, pick('size'), 'ขนาดการ์ด')), row('มุมกล้อง', seg(SHOTS.filter(([k]) => k !== 'all' || S.setup.on || S.mode === 'lap'), cardOpt.view, pick('view'), 'มุมกล้อง')));
+  if (cardOpt.view === 'all' && !(S.setup.on || S.mode === 'lap')) cardOpt.view = 'hero';
+  const inp = h('input', { type: 'text', id: 'cardby', autocomplete: 'off', spellcheck: 'false', maxlength: String(BY_MAX), placeholder: 'ไม่ใส่ก็ได้', oninput: () => { by = cleanBy(inp.value); clearTimeout(t); t = setTimeout(() => { paint(); try { safe?.setItem('pc3d-by', by); } catch { /* ที่เก็บเต็มหรือถูกปิด */ } }, 150); } }); inp.value = by;
+  const fail = () => toast('สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง'), can = !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }) && matchMedia('(pointer:coarse)').matches;
+  const saveIt = async () => { const f = await file(); if (!f) return fail(); const a = h('a', { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('บันทึกการ์ดแล้ว'); };
+  const send = async () => { const f = await file(); if (!f) return fail(); try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่สำเร็จ ลองบันทึกรูปแทน'); } };
+  const copyPic = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file() })]); toast('คัดลอกรูปแล้ว วางในโพสต์หรือแชทได้เลย'); } catch { toast('เบราว์เซอร์นี้คัดลอกรูปไม่ได้ ใช้บันทึกรูปแทน'); } };
+  bar(); paint(); modal('แชร์สเปก', h('div', { class: 'cardwrap' }, pic, h('div', { class: 'cardside' }, opts, h('label', { class: 'cardby', for: 'cardby' }, h('span', {}, 'ชื่อบนการ์ด'), inp), h('button', { type: 'button', class: 'btn', onclick: saveIt }, 'บันทึกรูป'), h('button', { type: 'button', class: 'btn ghost', onclick: can ? send : copyPic }, can ? 'ส่งรูปไปแอปอื่น' : 'คัดลอกรูป'), h('button', { type: 'button', class: 'btn ghost', onclick: () => copy(url, 'คัดลอกลิงก์แล้ว') }, 'คัดลอกลิงก์ชุดนี้'), h('p', { class: 'hint' }, 'คนที่เปิดลิงก์จะเห็นชุดนี้และแต่งต่อได้')))); dlg.classList.add('cardd');
+}
 
 async function shot() { const b = await engine.shot(), a = h('a', { href: URL.createObjectURL(b), download: 'my-gaming-pc.png' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('บันทึกรูปแล้ว'); }
 /* รูปอยู่ในเครื่องผู้ใช้เท่านั้น ไม่ถูกส่งออก */
@@ -174,6 +192,6 @@ async function start() {
   // คลิกชิ้นส่วนเพื่อเปิดหมวดนั้น
   let dn = null; const el = $('#view'); const free = (e) => { const f = held.get(e.pointerId); if (f) { held.delete(e.pointerId); f(); } }, held = new Map(); addEventListener('pointerup', free); addEventListener('pointercancel', free);
   el.addEventListener('pointerdown', (e) => { if (typing.on) { e.preventDefault(); const k = engine.pickKey(e.clientX, e.clientY); if (k) { typing.tap(k, e.pointerId); held.set(e.pointerId, typing.tapUp); } else typing.box.focus({ preventScroll: true }); return; } dn = [e.clientX, e.clientY, performance.now()]; }); el.addEventListener('pointerup', (e) => { if (typing.on) return; if (brush && dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 6) { const k = engine.pickKey(e.clientX, e.clientY); if (k) { set((d) => { if (d.kb.paint[k.code] === brush) delete d.kb.paint[k.code]; else d.kb.paint[k.code] = brush; }); return; } } if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5 || performance.now() - dn[2] > 350) return; const hit = engine.pick(e.clientX, e.clientY); if (hit && PANELS[hit] && !(hit === cat && panelOpen)) openCat(hit, false); });
-  if (import.meta.env.DEV) window.__pc = { engine, pc, unit, setup, setMode, goView, explode, sound, typing, typeMode, os, osMode, files, board, get S() { return S; }, set, sync, open: openCat, load: (x) => { S = x; return sync(); }, preset: async (i) => { S = applyPreset(PRESETS[i], S.view, S.setup, S.kb); resetView(); await sync(); draw(); meter(); } };
+  if (import.meta.env.DEV) window.__pc = { cover: () => drawCover((w, hh, x) => engine.still(w, hh, 'hero', x)), share, engine, pc, unit, setup, setMode, goView, explode, sound, typing, typeMode, os, osMode, files, board, get S() { return S; }, set, sync, open: openCat, load: (x) => { S = x; return sync(); }, preset: async (i) => { S = applyPreset(PRESETS[i], S.view, S.setup, S.kb); resetView(); await sync(); draw(); meter(); } };
 }
 start();

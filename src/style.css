@@ -113,3 +113,6 @@ dialog.board{width:100vw;max-width:none;height:100dvh;max-height:none;border:0;b
 @media (min-width:861px) and (max-width:1400px){.open .hb .key b,.open .hb .rank b{display:none}}
 @media (min-width:861px) and (max-width:1270px){.open .meter{display:none}.open .hb{flex-wrap:wrap;justify-content:flex-end;min-width:0}}
 @media (max-width:860px){.hb{flex-wrap:wrap}.hb button{padding:0 8px}}
+dialog.cardd{width:min(94vw,860px)}.cardd .cardwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.cardpic{display:grid;place-items:center}.cardpic canvas{display:block;max-width:100%;max-height:min(66vh,620px);border-radius:8px}
+.cardside{display:grid;gap:10px}.cardd .cardside .btn{width:100%;margin:0}.cardopt{display:grid;gap:10px}.cardby{display:grid;gap:6px;font-weight:500}.cardb{margin-top:14px;flex:none}.cardb+.pubb{margin-top:8px}
+@media (max-width:760px){.cardd .cardwrap{grid-template-columns:minmax(0,1fr);gap:14px}.cardpic canvas{max-height:44vh}}
