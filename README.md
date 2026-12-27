@@ -38,6 +38,8 @@ Open http://localhost:5183 in your browser. Press `Ctrl + C` in the terminal to 
 
 The leaderboard works right away with a temporary database. It is cleared when you stop the app.
 
+Click **แชร์** in the top bar to make a spec card image or copy a link to your build.
+
 Click **ใช้คอม** in the top bar to use the virtual Windows 11 desktop on the screen. Notes and folders are saved only in your browser.
 
 ## 4. Connect the leaderboard database (optional)
